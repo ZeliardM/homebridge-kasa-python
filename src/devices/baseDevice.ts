@@ -15,7 +15,7 @@ import type {
 import { EventEmitter } from 'node:events';
 
 import accessoryInformation from './accessoryInformation.js';
-import DeviceManager, { runHomeKitWrite } from './deviceManager.js';
+import DeviceManager, { DeviceCommandError, KasaApiError, runHomeKitWrite } from './deviceManager.js';
 import { deferAndCombine, prefixLogger } from '../utils.js';
 import type KasaPythonPlatform from '../platform.js';
 import type {
@@ -477,6 +477,21 @@ export default abstract class HomeKitDevice {
     });
   }
 
+  // One line for a failure the device or the Kasa API reported, at debug when the device manager has logged it, so
+  // a failed write is not logged twice with a stack trace. Anything else is unexpected and keeps its stack.
+  protected logWriteFailure(what: string, error: unknown): void {
+    if (error instanceof DeviceCommandError) {
+      this.log.debug(`Could not set ${what}: ${error.message}`);
+    } else if (error instanceof KasaApiError) {
+      this.log.warn(`Could not set ${what}: ${error.message}`);
+    } else if (error instanceof Error) {
+      this.log.error(`OnSet error for ${what}`, error);
+    } else {
+      // Something a library threw that is not an Error: only its message, never the object and what it holds
+      this.log.error(`OnSet error for ${what}: ${String((error as { message?: unknown } | null | undefined)?.message ?? error)}`);
+    }
+  }
+
   protected buildDescriptorContext(child?: ChildDevice): DescriptorContext {
     return {
       platform: this.platform,
@@ -536,7 +551,11 @@ export default abstract class HomeKitDevice {
   ): Promise<void> {
     const runSet = async () => {
       if (this.shouldSkipUpdate()) {
-        return;
+        // Not sent. Answering success would make HomeKit show a state the device never took.
+        this.log.debug(
+          `Not sending the ${descriptor.name ?? descriptor.type.UUID} write: the device was removed or Homebridge is shutting down`,
+        );
+        throw this.communicationFailure();
       }
       if (!this.deviceManager) {
         throw new Error('Device manager undefined');
@@ -573,7 +592,7 @@ export default abstract class HomeKitDevice {
         }
         this.previousSnapshot = JSON.parse(JSON.stringify(this.kasaDevice));
       } catch (error) {
-        this.log.error(`OnSet error for ${descriptor.name ?? descriptor.type.UUID}`, error);
+        this.logWriteFailure(descriptor.name ?? descriptor.type.UUID, error);
         throw this.communicationFailure();
       } finally {
         this.markWriteFinished();

@@ -120,7 +120,11 @@ export default abstract class HomeKitParentDevice extends HomeKitDevice {
   ) {
     const runSet = async () => {
       if (this.shouldSkipUpdate()) {
-        return;
+        // Not sent. Answering success would make HomeKit show a state the device never took.
+        this.log.debug(
+          `Not sending the ${descriptor.name} write to ${child.alias}: the device was removed or Homebridge is shutting down`,
+        );
+        throw this.communicationFailure();
       }
       if (!this.deviceManager) {
         throw new Error('Device manager undefined');
@@ -151,7 +155,7 @@ export default abstract class HomeKitParentDevice extends HomeKitDevice {
         }
         this.previousSnapshot = JSON.parse(JSON.stringify(this.kasaDevice));
       } catch (error) {
-        this.log.error(`Child OnSet error (${child.alias}) ${descriptor.name}`, error);
+        this.logWriteFailure(`${descriptor.name} on ${child.alias}`, error);
         throw this.communicationFailure();
       } finally {
         this.markWriteFinished();
