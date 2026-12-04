@@ -3,6 +3,7 @@
 
 ### Bug Fixes
 
+- [fix] Send HomeKit writes without waiting for a poll to finish [#441](https://github.com/ZeliardM/homebridge-kasa-python/pull/441) (@ZeliardM)
 - [fix] Update python-kasa to 0.13.0 and report unsupported encryption [#440](https://github.com/ZeliardM/homebridge-kasa-python/pull/440) (@ZeliardM)
 
 ### Other Changes
