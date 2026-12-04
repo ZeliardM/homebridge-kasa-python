@@ -62,6 +62,14 @@ const KASA_API_STDERR_LINES = 20;
 const KASA_API_KILL_AFTER_MS = 3000;
 // Homebridge exits 5 s after the signal without waiting for the shutdown listener
 const SHUTDOWN_WAIT_MS = 2000;
+// Waits before discovery runs again while no discovery has completed since startup, or while devices known from the
+// accessory cache have not been found, instead of the discovery interval. The last wait repeats while no discovery
+// has completed; devices that are not found are looked for only this many times. Each wait is at most the discovery
+// interval.
+const DISCOVERY_RETRY_DELAYS_MS = [60 * 1000, 5 * 60 * 1000, 15 * 60 * 1000, 60 * 60 * 1000];
+// Retries of the Python environment check (creating the venv and installing requirements), which fails while
+// PyPI or DNS cannot be reached: from 2 s, doubling up to this
+const PYTHON_CHECK_RETRY_MAX_MS = 5 * 60 * 1000;
 
 function formatDays(ms: number): string {
   const days = ms / (24 * 60 * 60 * 1000);
@@ -97,6 +105,15 @@ export default class KasaPythonPlatform implements DynamicPlatformPlugin {
   private kasaApiStderrTail: string[] = [];
   private kasaProcess: ChildProcessWithoutNullStreams | null = null;
   private lastReconciledAt?: number;
+  // A discovery has completed since startup (it reported every device it found)
+  private discoveryCompleted = false;
+  private discoveryRetryAttempt = 0;
+  // Retries made only to look for cached devices that a completed discovery did not find
+  private missingDeviceRetries = 0;
+  private discoveryRetryTimer?: NodeJS.Timeout;
+  private discoveryRetryTask?: () => Promise<void>;
+  // The wait between Python environment checks; shutdown wakes it
+  private startupRetry?: { timer: NodeJS.Timeout; wake: () => void };
   private platformInitialization: Promise<void>;
 
   // Whether the Python service is running and answered /health; HomeKit reads get No Response while it is not
@@ -171,6 +188,11 @@ export default class KasaPythonPlatform implements DynamicPlatformPlugin {
     this.api.on('shutdown', async () => {
       this.log.debug('KasaPython shutting down');
       this.isShuttingDown = true;
+      this.startupRetry?.wake();
+      if (this.discoveryRetryTimer) {
+        clearTimeout(this.discoveryRetryTimer);
+        this.discoveryRetryTimer = undefined;
+      }
       if (this.discoveryInterval) {
         clearInterval(this.discoveryInterval);
         this.log.debug('Cleared periodic device discovery interval');
@@ -256,9 +278,8 @@ export default class KasaPythonPlatform implements DynamicPlatformPlugin {
 
     try {
       this.log.debug('Checking Python environment');
-      await this.checkPython();
       // Creating the venv can take minutes; Homebridge may be stopping by then
-      if (this.isShuttingDown) {
+      if (!await this.checkPythonWithRetry() || this.isShuttingDown) {
         return;
       }
 
@@ -291,6 +312,7 @@ export default class KasaPythonPlatform implements DynamicPlatformPlugin {
 
       const discoveredDeviceIds = new Set<string>();
       this.setupPeriodicDiscovery(discoveredDeviceIds);
+      this.scheduleDiscoveryRetry();
     } catch (error) {
       this.log.error('An error occurred during startup:', error);
     }
@@ -302,6 +324,10 @@ export default class KasaPythonPlatform implements DynamicPlatformPlugin {
 
     const discoveryTask = async () => {
       await this.periodicDeviceDiscovery(discoveredDeviceIds);
+    };
+    this.discoveryRetryTask = async () => {
+      await discoveryTask();
+      this.scheduleDiscoveryRetry();
     };
 
     const deferredDiscoveryTask = deferAndCombine(discoveryTask, this.config.advancedOptions.waitTimeUpdate);
@@ -318,10 +344,69 @@ export default class KasaPythonPlatform implements DynamicPlatformPlugin {
     this.log.debug('Periodic device discovery setup completed');
   }
 
+  // A cached device that discovery has not found has no connection in the Kasa API, so HomeKit gets No Response for
+  // it. Until a discovery has completed and found every cached device, run it again soon rather than after the
+  // discovery interval. A device that is gone for good is never found, so missing devices are looked for only a few
+  // times; the regular discovery keeps looking for them after that.
+  private scheduleDiscoveryRetry(): void {
+    if (this.isShuttingDown || this.discoveryRetryTimer || !this.discoveryRetryTask || !this.discoveryRetryNeeded()) {
+      return;
+    }
+    const notFound = this.getDevicesNotFound();
+    if (this.discoveryCompleted) {
+      if (this.missingDeviceRetries >= DISCOVERY_RETRY_DELAYS_MS.length) {
+        this.log.info(
+          `Discovery has not found ${notFound.length} device(s) known from the accessory cache (${notFound.join(', ')}); ` +
+          'the regular discovery keeps looking for them',
+        );
+        return;
+      }
+      this.missingDeviceRetries++;
+    }
+    const lastDelayMs = DISCOVERY_RETRY_DELAYS_MS[DISCOVERY_RETRY_DELAYS_MS.length - 1] ?? 0;
+    const delayMs = Math.min(
+      DISCOVERY_RETRY_DELAYS_MS[this.discoveryRetryAttempt] ?? lastDelayMs,
+      this.config.discoveryOptions.discoveryPollingInterval,
+    );
+    this.discoveryRetryAttempt++;
+    const delay = delayMs >= 60 * 1000 ? `${Math.round(delayMs / 60000)} min` : `${Math.round(delayMs / 1000)} s`;
+    this.log.info(
+      (this.discoveryCompleted
+        ? `Discovery did not find ${notFound.length} device(s) known from the accessory cache (${notFound.join(', ')})`
+        : 'Device discovery did not complete') +
+      `; trying again in ${delay}`,
+    );
+    const retryTask = this.discoveryRetryTask;
+    this.discoveryRetryTimer = setTimeout(() => {
+      this.discoveryRetryTimer = undefined;
+      // The regular discovery may have done it meanwhile
+      if (this.discoveryRetryNeeded()) {
+        this.taskQueue.addTask(retryTask);
+      }
+    }, delayMs);
+  }
+
+  private discoveryRetryNeeded(): boolean {
+    return !this.discoveryCompleted || this.getDevicesNotFound().length > 0;
+  }
+
+  // Cached devices without a HomeKit device: discovery has not found them since Homebridge started
+  private getDevicesNotFound(): string[] {
+    const notFound: string[] = [];
+    for (const accessory of this.configuredAccessories.values()) {
+      const deviceId = accessory.context.deviceId;
+      if (deviceId && !this.homekitDevicesById.has(deviceId)) {
+        notFound.push(accessory.displayName);
+      }
+    }
+    return notFound;
+  }
+
   private async discoverDevices() {
     try {
       if (this.deviceManager) {
         await this.deviceManager.discoverDevices();
+        this.discoveryCompleted = true;
         this.log.debug('Device discovery completed');
       }
     } catch (error) {
@@ -358,6 +443,7 @@ export default class KasaPythonPlatform implements DynamicPlatformPlugin {
         // Only a run that reported every device it found tells which devices are gone
         await this.deviceManager.discoverDevices();
         discoveryCompleted = true;
+        this.discoveryCompleted = true;
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -514,13 +600,47 @@ export default class KasaPythonPlatform implements DynamicPlatformPlugin {
   }
 
   private async checkPython(): Promise<void> {
-    try {
-      this.log.debug('Running PythonChecker');
-      await new PythonChecker(this, packageConfig.engines.python).allInOne();
-    } catch (error) {
-      this.log.error('Error checking python environment:', error);
-      throw error;
+    this.log.debug('Running PythonChecker');
+    await new PythonChecker(this, packageConfig.engines.python).allInOne();
+  }
+
+  // True once the Python environment is ready; false when Homebridge is shutting down. A failed check (often PyPI
+  // or DNS not reachable while the requirements install) is retried, so the plugin starts without a restart.
+  private async checkPythonWithRetry(): Promise<boolean> {
+    let attempt = 0;
+    while (!this.isShuttingDown) {
+      try {
+        await this.checkPython();
+        if (attempt > 0) {
+          this.log.info('The Python environment is ready after retries');
+        }
+        return true;
+      } catch (error) {
+        if (this.isShuttingDown) {
+          return false;
+        }
+        attempt++;
+        const delayMs = Math.min(PYTHON_CHECK_RETRY_MAX_MS, Math.pow(2, Math.min(attempt, 8)) * 1000);
+        this.log.error(
+          `Python environment check attempt ${attempt} failed; retrying in ${Math.floor(delayMs / 1000)} s: ` +
+          (error instanceof Error ? error.message : String(error)),
+        );
+        await this.sleepUnlessShuttingDown(delayMs);
+      }
     }
+    return false;
+  }
+
+  private sleepUnlessShuttingDown(ms: number): Promise<void> {
+    return new Promise(resolve => {
+      const wake = () => {
+        clearTimeout(timer);
+        this.startupRetry = undefined;
+        resolve();
+      };
+      const timer = setTimeout(wake, ms);
+      this.startupRetry = { timer, wake };
+    });
   }
 
   // Starts the service on a free port and waits until it answers /health; throws if it does not.
