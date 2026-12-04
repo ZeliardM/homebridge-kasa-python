@@ -3,6 +3,7 @@
 
 ### Other Changes
 
+- npm-dev(deps-dev): bump typescript-eslint from 8.73.0 to 8.74.0 [#428](https://github.com/ZeliardM/homebridge-kasa-python/pull/428) (@dependabot[bot])
 - npm-dev(deps-dev): bump @types/node from 26.6.6 to 26.6.7 [#427](https://github.com/ZeliardM/homebridge-kasa-python/pull/427) (@dependabot[bot])
 - [enhancement] Refresh dependency tooling and transitive packages [#425](https://github.com/ZeliardM/homebridge-kasa-python/pull/425) (@ZeliardM)
 - [other] Update Stylistic to 6.0.1 [#423](https://github.com/ZeliardM/homebridge-kasa-python/pull/423) (@ZeliardM)
