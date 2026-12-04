@@ -41,6 +41,7 @@ export interface KasaPythonConfigInput {
   powerThreshold?: number;
   logEnergyMonitoring?: boolean;
   hideHomeKitMatter?: boolean;
+  brightnessStep?: number;
   pollingInterval?: number;
   discoveryPollingInterval?: number;
   offlineInterval?: number;
@@ -67,6 +68,7 @@ export type KasaPythonConfig = {
   };
   homekitOptions: {
     hideHomeKitMatter: boolean;
+    brightnessStep: number;
   };
   discoveryOptions: {
     pollingInterval: number;
@@ -98,6 +100,7 @@ export const defaultConfig: KasaPythonConfig = {
   },
   homekitOptions: {
     hideHomeKitMatter: true,
+    brightnessStep: 1,
   },
   discoveryOptions: {
     pollingInterval: 5,
@@ -189,6 +192,7 @@ function validateConfig(config: Record<string, unknown>): string[] {
   validateType(config, 'powerThreshold', 'number', errors);
   validateType(config, 'logEnergyMonitoring', 'boolean', errors);
   validateType(config, 'hideHomeKitMatter', 'boolean', errors);
+  validateType(config, 'brightnessStep', 'number', errors);
   validateType(config, 'pollingInterval', 'number', errors);
   validateType(config, 'discoveryPollingInterval', 'number', errors);
   validateType(config, 'offlineInterval', 'number', errors);
@@ -237,6 +241,28 @@ const MIN_POWER_THRESHOLD_WATTS = 0.001;
 
 // Wrong types are errors. Numbers out of range are clamped with a warning instead, so a hand-edited value does not
 // stop the plugin.
+// Brightness steps that divide 100, so 100% stays reachable: HomeKit lowers the maximum to the
+// last multiple of the step. 100 itself would leave only off and full brightness.
+export const BRIGHTNESS_STEPS = [1, 2, 4, 5, 10, 20, 25, 50] as const;
+
+function parseBrightnessStep(value: number | undefined, warn: (message: string) => void): number {
+  const fallback = defaultConfig.homekitOptions.brightnessStep;
+  if (value === undefined) {
+    return fallback;
+  }
+  if (!Number.isFinite(value)) {
+    warn(`\`brightnessStep\` is ${value}; using ${fallback}.`);
+    return fallback;
+  }
+  if ((BRIGHTNESS_STEPS as readonly number[]).includes(value)) {
+    return value;
+  }
+  // The nearest allowed step; the smaller one when two are equally near.
+  const nearest = BRIGHTNESS_STEPS.reduce((best, step) => (Math.abs(step - value) < Math.abs(best - value) ? step : best));
+  warn(`\`brightnessStep\` is ${value}, which is not one of ${BRIGHTNESS_STEPS.join(', ')}; using ${nearest}.`);
+  return nearest;
+}
+
 export function parseConfig(
   config: Record<string, unknown>,
   warn: (message: string) => void = () => undefined,
@@ -296,6 +322,7 @@ export function parseConfig(
     },
     homekitOptions: {
       hideHomeKitMatter: parsedConfig.hideHomeKitMatter ?? defaultConfig.homekitOptions.hideHomeKitMatter,
+      brightnessStep: parseBrightnessStep(parsedConfig.brightnessStep, warn),
     },
     discoveryOptions: {
       pollingInterval: pollingInterval * 1000,

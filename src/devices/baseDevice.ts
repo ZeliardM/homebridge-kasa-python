@@ -2,6 +2,7 @@ import { PlatformAccessoryEvent } from 'homebridge';
 import type {
   Categories,
   Characteristic,
+  CharacteristicProps,
   CharacteristicValue,
   HapStatusError,
   Logger,
@@ -423,6 +424,7 @@ export default abstract class HomeKitDevice {
         descriptor.type,
         () => this.genericOnGet(descriptor),
         descriptor.writable ? (value: CharacteristicValue) => this.genericOnSet(descriptor, value) : undefined,
+        descriptor.props,
       );
       this.seedCharacteristicValue(this.primaryService, descriptor, this.buildDescriptorContext(), 'Seed error');
     }
@@ -441,12 +443,38 @@ export default abstract class HomeKitDevice {
     type: WithUUID<new () => Characteristic>,
     onGet: () => Promise<CharacteristicValue>,
     onSet?: (value: CharacteristicValue) => Promise<void>,
+    props?: Partial<CharacteristicProps>,
   ): void {
     const characteristic = service.getCharacteristic(type) ?? service.addCharacteristic(type);
+    if (props) {
+      characteristic.setProps(props);
+    }
     characteristic.onGet(onGet);
     if (onSet) {
       characteristic.onSet(onSet);
     }
+  }
+
+  // HAP stores the value it was sent once the set handler returns, so a different value the
+  // device was set to is shown right after that, instead of waiting for it to change on the device.
+  protected resyncAfterSet(
+    service: Service,
+    descriptor: CharacteristicDescriptor,
+    written: CharacteristicValue,
+    context: DescriptorContext,
+  ): void {
+    const deviceValue = descriptor.getCurrent(context);
+    if (deviceValue === written) {
+      return;
+    }
+    const characteristic = service.getCharacteristic(descriptor.type);
+    setImmediate(() => {
+      try {
+        this.updateValue(service, characteristic, context.alias, deviceValue, false);
+      } catch (error) {
+        this.log.error(`Resync error for ${descriptor.name ?? descriptor.type.UUID}`, error);
+      }
+    });
   }
 
   protected buildDescriptorContext(child?: ChildDevice): DescriptorContext {
@@ -538,6 +566,9 @@ export default abstract class HomeKitDevice {
             } else {
               this.logDeviceChange(`Set ${this.platform.lsc(this.primaryService, char)} on ${context.alias} to ${postSetValue}`);
             }
+          }
+          if (descriptor.resyncAfterSet) {
+            this.resyncAfterSet(this.primaryService, descriptor, value, context);
           }
         }
         this.previousSnapshot = JSON.parse(JSON.stringify(this.kasaDevice));

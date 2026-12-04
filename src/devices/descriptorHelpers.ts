@@ -36,18 +36,37 @@ export function buildOnDescriptor(
   };
 }
 
+// Rounds a brightness to the nearest multiple of the brightness step. A light that is on never
+// rounds down to 0, so dimming it never turns it off. A step of 1 leaves the value as it is.
+export function snapBrightness(value: number, step: number): number {
+  if (step <= 1) {
+    return value;
+  }
+  if (!Number.isFinite(value) || value <= 0) {
+    return 0;
+  }
+  return Math.min(100, Math.max(step, Math.round(value / step) * step));
+}
+
 export function buildBrightnessDescriptor(
   C: typeof Characteristic,
   setBrightness: (value: number, context: DescriptorContext) => Promise<void>,
+  step = 1,
 ): CharacteristicDescriptor {
+  const read = (context: DescriptorContext) =>
+    snapBrightness((context.child ? context.child.brightness : context.device.brightness) ?? 0, step);
   return {
     type: C.Brightness,
     name: 'Brightness',
     writable: true,
-    getInitial: context => (context.child ? context.child.brightness : context.device.brightness) ?? 0,
-    getCurrent: context => (context.child ? context.child.brightness : context.device.brightness) ?? 0,
+    // Always set, so going back to a step of 1 also resets accessories restored from the cache.
+    props: { minStep: step },
+    // The Home app sends multiples of minStep, but Siri, automations and other apps may not.
+    resyncAfterSet: step > 1,
+    getInitial: read,
+    getCurrent: read,
     applySet: async (value, context) => {
-      const brightness = Number(value);
+      const brightness = snapBrightness(Number(value), step);
       await setBrightness(brightness, context);
       const state = brightness > 0;
       if (context.child) {
