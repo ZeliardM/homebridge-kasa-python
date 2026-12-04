@@ -4,6 +4,7 @@
 ### Other Changes
 
 - npm-dev(deps-dev): bump @types/node from 26.6.7 to 26.6.11 [#437](https://github.com/ZeliardM/homebridge-kasa-python/pull/437) (@dependabot[bot])
+- npm-dev(deps-dev): bump eslint from 10.15.0 to 10.16.0 [#433](https://github.com/ZeliardM/homebridge-kasa-python/pull/433) (@dependabot[bot])
 - npm-dev(deps-dev): bump homebridge from 2.5.0 to 2.5.1 [#432](https://github.com/ZeliardM/homebridge-kasa-python/pull/432) (@dependabot[bot])
 - npm-dev(deps-dev): bump typescript-eslint from 8.73.0 to 8.74.0 [#428](https://github.com/ZeliardM/homebridge-kasa-python/pull/428) (@dependabot[bot])
 - npm-dev(deps-dev): bump @types/node from 26.6.6 to 26.6.7 [#427](https://github.com/ZeliardM/homebridge-kasa-python/pull/427) (@dependabot[bot])
