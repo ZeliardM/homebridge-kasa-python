@@ -1,6 +1,10 @@
 # Changelog
 ## [v3.3.0-beta.12](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.3.0-beta.12)
 
+### Featured Changes
+
+- [feature] Add a brightness step option for dimmers and bulbs [#439](https://github.com/ZeliardM/homebridge-kasa-python/pull/439) (@ZeliardM)
+
 ### Bug Fixes
 
 - [fix] Send HomeKit writes without waiting for a poll to finish [#441](https://github.com/ZeliardM/homebridge-kasa-python/pull/441) (@ZeliardM)
