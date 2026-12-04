@@ -28,12 +28,17 @@ import type { KasaPythonAccessoryContext } from '../platform.js';
 
 const MAX_CONSECUTIVE_POLL_FAILURES = 2;
 const TURN_ON_BY_BRIGHTNESS_WINDOW_MS = 1000;
+// Right after a relay change, a Kasa plug can leave a full poll unanswered: python-kasa then waits
+// out its 5 s timeout and retries, and the device's next command waits behind it. Measured on a
+// KP115: unanswered 0.5 s after switching, answered from 1 s on. Regular polls wait this long.
+const POLL_HOLD_OFF_AFTER_WRITE_MS = 1500;
 
 export default abstract class HomeKitDevice {
   readonly log: Logger;
   protected deviceManager: DeviceManager | undefined;
   public homebridgeAccessory: PlatformAccessory<KasaPythonAccessoryContext>;
-  public isUpdating = false;
+  // Polls and writes in progress. A write does not wait for a poll, so the two can overlap.
+  private activeUpdates = 0;
   // When the device last answered a poll or discovery found it (performance.now())
   public lastAnsweredAt?: number;
   protected previousSnapshot?: KasaDevice;
@@ -55,6 +60,7 @@ export default abstract class HomeKitDevice {
   private removedFromPlatform = false;
   private refreshAllAfterRecovery = false;
   private writeGeneration = 0;
+  private lastWriteFinishedAt = -Infinity;
   private turnedOnByBrightnessAt: Map<string, number> = new Map();
 
   constructor(
@@ -175,11 +181,27 @@ export default abstract class HomeKitDevice {
     return currentPromise as Promise<T>;
   }
 
+  public get isUpdating(): boolean {
+    return this.activeUpdates > 0;
+  }
+
+  protected beginUpdate(): void {
+    this.activeUpdates += 1;
+  }
+
+  // Every poll and write ends here; the last one to finish emits updateComplete.
+  protected endUpdate(): void {
+    this.activeUpdates = Math.max(0, this.activeUpdates - 1);
+    if (this.activeUpdates === 0) {
+      this.updateEmitter.emit('updateComplete');
+    }
+  }
+
   protected shouldSkipUpdate(): boolean {
     return this.removedFromPlatform || this.platform.isShuttingDown;
   }
 
-  // Wait for this device's own write to finish; every write ends by emitting updateComplete.
+  // Wait for this device's writes in progress to finish.
   protected async waitForUpdate(): Promise<void> {
     await new Promise<void>(resolve => this.updateEmitter.once('updateComplete', resolve));
   }
@@ -254,12 +276,20 @@ export default abstract class HomeKitDevice {
   }
 
   protected async refreshAndUpdateCharacteristics(forceUpdate: boolean): Promise<void> {
+    // Writes hold the device's key and polls a key of their own, so a write never waits for a
+    // poll: a poll that overlaps a write is discarded (writeGeneration). Polls still give way to a
+    // write that is in progress, and to a poll that has not finished yet.
     const deviceKey = this.kasaDevice.sys_info.device_id;
-    if (!forceUpdate && HomeKitDevice.locks.has(deviceKey)) {
-      this.log.debug('Skipping poll; active update lock');
+    const pollKey = `${deviceKey}:poll`;
+    if (!forceUpdate && (HomeKitDevice.locks.has(deviceKey) || HomeKitDevice.locks.has(pollKey))) {
+      this.log.debug('Skipping poll; a write or poll is in progress');
       return;
     }
-    await this.withLock(deviceKey, async () => {
+    if (!forceUpdate && performance.now() - this.lastWriteFinishedAt < POLL_HOLD_OFF_AFTER_WRITE_MS) {
+      this.log.debug('Skipping poll; the device was written to moments ago');
+      return;
+    }
+    await this.withLock(pollKey, async () => {
       if (this.shouldSkipUpdate()) {
         await this.stopPolling();
         return;
@@ -271,7 +301,7 @@ export default abstract class HomeKitDevice {
         await this.stopPolling();
         return;
       }
-      this.isUpdating = true;
+      this.beginUpdate();
       try {
         const didUpdateSysInfo = await this.getSysInfo();
         if (!didUpdateSysInfo || this.shouldSkipUpdate()) {
@@ -286,8 +316,7 @@ export default abstract class HomeKitDevice {
       } catch (error) {
         this.log.error('Error during poll update:', error);
       } finally {
-        this.isUpdating = false;
-        this.updateEmitter.emit('updateComplete');
+        this.endUpdate();
       }
     });
   }
@@ -358,6 +387,10 @@ export default abstract class HomeKitDevice {
 
   protected markWriteStarted(): void {
     this.writeGeneration += 1;
+  }
+
+  protected markWriteFinished(): void {
+    this.lastWriteFinishedAt = performance.now();
   }
 
   // A brightness write above zero already turns the light on. HomeKit scenes send On right
@@ -472,7 +505,6 @@ export default abstract class HomeKitDevice {
   private async executeDescriptorSet(
     descriptor: CharacteristicDescriptor,
     value: CharacteristicValue,
-    isGrouped = false,
   ): Promise<void> {
     const runSet = async () => {
       if (this.shouldSkipUpdate()) {
@@ -483,7 +515,7 @@ export default abstract class HomeKitDevice {
       }
       this.ensureAddressIsOwn();
       try {
-        this.isUpdating = true;
+        this.beginUpdate();
         this.markWriteStarted();
         const context = this.buildDescriptorContext();
         await descriptor.applySet!(value, context);
@@ -513,10 +545,8 @@ export default abstract class HomeKitDevice {
         this.log.error(`OnSet error for ${descriptor.name ?? descriptor.type.UUID}`, error);
         throw this.communicationFailure();
       } finally {
-        if (!isGrouped) {
-          this.isUpdating = false;
-          this.updateEmitter.emit('updateComplete');
-        }
+        this.markWriteFinished();
+        this.endUpdate();
       }
     };
 
