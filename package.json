@@ -77,7 +77,7 @@
   ],
   "dependencies": {
     "axios": "^1.21.1",
-    "eventsource": "^5.1.5"
+    "eventsource": "^5.1.6"
   },
   "overrides": {
     "minimatch": "11.0.9"
