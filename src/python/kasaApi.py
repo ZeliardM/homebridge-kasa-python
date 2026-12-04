@@ -17,6 +17,7 @@ from kasa import (
     LightState,
     Module,
     UnsupportedDeviceError,
+    UnsupportedEncryptionError,
 )
 from kasa.iot import IotDevice
 try:
@@ -53,6 +54,9 @@ last_request_failed: set[str] = set()
 # Hosts a discovery run is connecting to. A device that never finishes connecting (python-kasa takes
 # about 23 s to give up) is left to that attempt, so later runs do not queue up behind it.
 discovery_connecting: set[str] = set()
+# Hosts already reported as using an encryption python-kasa does not support (for example TPAP).
+# Broadcast discovery finds them on every run, so each is reported once per service start.
+unsupported_encryption_reported: set[str] = set()
 # A command whose connection was refused or unreachable (what a short Wi-Fi drop looks like) tries
 # again after each of these pauses, in seconds, but only while another attempt as long as the last
 # one can still finish within COMMAND_RETRY_DEADLINE seconds of the request arriving and within the
@@ -306,7 +310,7 @@ async def discover_devices(
             if result is not None:
                 await device_queue.put(result)
         except (UnsupportedDeviceError, AuthenticationError) as e:
-            log(f"{e.__class__.__name__}", level="ERROR", host=device.host, alias=device.alias)
+            log(f"{e.__class__.__name__}: {e}", level="ERROR", host=device.host, alias=device.alias)
             discovered_hosts.discard(device.host)
             await safe_disconnect(device)
         except Exception as e:
@@ -359,11 +363,24 @@ async def discover_devices(
             await safe_disconnect(device)
             return None
 
+    async def on_unsupported(error: UnsupportedDeviceError):
+        # python-kasa leaves these out of discovery and only logs them at debug level, so a device
+        # whose firmware switched to an unsupported encryption would silently disappear.
+        host = error.host or ""
+        if isinstance(error, UnsupportedEncryptionError) and host not in unsupported_encryption_reported:
+            unsupported_encryption_reported.add(host)
+            log(f"Not adding device: {error}", level="ERROR", host=host or None)
+        else:
+            log(f"Skipping unsupported device: {error}", level="DEBUG", host=host or None)
+
     async def discover_on_broadcast(broadcast: str):
         log("Discovering on broadcast", host=broadcast)
         try:
             await Discover.discover(
-                target=broadcast, credentials=credentials, on_discovered=on_discovered
+                target=broadcast,
+                credentials=credentials,
+                on_discovered=on_discovered,
+                on_unsupported=on_unsupported,
             )
         except Exception as e:
             log(f"Discovering on broadcast: {e}", level="ERROR", host=broadcast)

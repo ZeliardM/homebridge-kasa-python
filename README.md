@@ -129,7 +129,7 @@ npm install -g homebridge-kasa-python
 ```
 
 ## Kasa devices
-Some newer Kasa devices require authentication. These are marked with [*] in the list below.<br>Hub-Connected Devices may work across TAPO/KASA branded hubs even if they don't work across the native apps.
+Some newer Kasa devices require authentication. These are marked with [*] in the list below. Firmware marked "not supported: TPAP encryption" uses an encryption python-kasa does not support yet; enabling third-party compatibility in the Kasa or Tapo app may help.<br>Hub-Connected Devices may work across TAPO/KASA branded hubs even if they don't work across the native apps.
 
 ### Plugs
 - **EP10**
@@ -138,6 +138,8 @@ Some newer Kasa devices require authentication. These are marked with [*] in the
   - Hardware: 1.0 (US) / Firmware: 1.0.14
   - Hardware: 2.6 (US) / Firmware: 1.0.1[*]
   - Hardware: 2.6 (US) / Firmware: 1.0.2[*]
+  - Hardware: 2.6 (US) / Firmware: 1.0.3[*]
+  - Hardware: 2.6 (US) / Firmware: 1.4.1[*] (not supported: TPAP encryption)
 - **HS100**
   - Hardware: 1.0 (UK) / Firmware: 1.2.6
   - Hardware: 4.1 (UK) / Firmware: 1.1.0[*]
@@ -147,6 +149,8 @@ Some newer Kasa devices require authentication. These are marked with [*] in the
   - Hardware: 1.0 (US) / Firmware: 1.5.7
   - Hardware: 2.1 (US) / Firmware: 1.1.2
   - Hardware: 2.1 (US) / Firmware: 1.1.4
+  - Hardware: 5.0 (US) / Firmware: 1.0.3
+  - Hardware: 5.0 (US) / Firmware: 1.1.4
 - **HS105**
   - Hardware: 1.0 (US) / Firmware: 1.5.6
 - **HS110**
@@ -162,11 +166,13 @@ Some newer Kasa devices require authentication. These are marked with [*] in the
   - Hardware: 1.0 (EU) / Firmware: 1.0.16
   - Hardware: 1.0 (US) / Firmware: 1.0.17
   - Hardware: 1.0 (US) / Firmware: 1.0.21
+  - Hardware: 1.0 (US) / Firmware: 1.1.1
 - **KP125**
   - Hardware: 1.0 (US) / Firmware: 1.0.6
 - **KP125M**
   - Hardware: 1.0 (US) / Firmware: 1.1.3[*]
   - Hardware: 1.0 (US) / Firmware: 1.2.3[*]
+  - Hardware: 1.0 (US) / Firmware: 1.4.1[*] (not supported: TPAP encryption)
 - **KP401**
   - Hardware: 1.0 (US) / Firmware: 1.0.0
 
@@ -200,15 +206,18 @@ Some newer Kasa devices require authentication. These are marked with [*] in the
   - Hardware: 1.0 (US) / Firmware: 1.0.11
   - Hardware: 1.0 (US) / Firmware: 1.0.8
 - **HS200**
+  - Hardware: 1.0 (US) / Firmware: 1.2.6
   - Hardware: 2.0 (US) / Firmware: 1.5.7
   - Hardware: 3.0 (US) / Firmware: 1.1.5
   - Hardware: 5.0 (US) / Firmware: 1.0.11
   - Hardware: 5.0 (US) / Firmware: 1.0.2
+  - Hardware: 5.0 (US) / Firmware: 1.1.2
   - Hardware: 5.26 (US) / Firmware: 1.0.3[*]
 - **HS210**
   - Hardware: 1.0 (US) / Firmware: 1.5.8
   - Hardware: 2.0 (US) / Firmware: 1.1.5
   - Hardware: 3.0 (US) / Firmware: 1.0.10
+  - Hardware: 3.0 (US) / Firmware: 1.1.0
 - **HS220**
   - Hardware: 1.0 (US) / Firmware: 1.5.7
   - Hardware: 2.0 (US) / Firmware: 1.0.3
@@ -237,6 +246,7 @@ Some newer Kasa devices require authentication. These are marked with [*] in the
 - **KS230**
   - Hardware: 1.0 (US) / Firmware: 1.0.14
   - Hardware: 2.0 (US) / Firmware: 1.0.11
+  - Hardware: 2.0 (US) / Firmware: 1.1.4[*]
 - **KS240**
   - Hardware: 1.0 (US) / Firmware: 1.0.4[*]
   - Hardware: 1.0 (US) / Firmware: 1.0.5[*]
@@ -279,6 +289,7 @@ Some newer Kasa devices require authentication. These are marked with [*] in the
   - Hardware: 1.0 (US) / Firmware: 1.0.8
 - **KL400L10**
   - Hardware: 1.0 (US) / Firmware: 1.0.10
+  - Hardware: 1.0 (US) / Firmware: 1.0.11
 - **KL420L5**
   - Hardware: 1.0 (US) / Firmware: 1.0.2
   - Hardware: 1.0 (US) / Firmware: 1.0.7
@@ -299,8 +310,10 @@ Some newer Kasa devices require authentication. These are marked with [*] in the
 ### Hub-Connected Devices
 - **KE100**
   - Hardware: 1.0 (EU) / Firmware: 2.4.0[*]
+  - Hardware: 1.0 (EU) / Firmware: 2.6.0[*]
   - Hardware: 1.0 (EU) / Firmware: 2.8.0[*]
   - Hardware: 1.0 (UK) / Firmware: 2.15.0[*]
+  - Hardware: 1.0 (UK) / Firmware: 2.6.0[*]
   - Hardware: 1.0 (UK) / Firmware: 2.8.0[*]
 - **KE110**
   - Hardware: 1.0 (EU) / Firmware: 1.4.0[*]
@@ -319,10 +332,12 @@ All Tapo devices require authentication.<br>Hub-Connected Devices may work acros
   - Hardware: 1.0 (AU) / Firmware: 1.3.1
   - Hardware: 1.0 (EU) / Firmware: 1.0.7
   - Hardware: 1.0 (EU) / Firmware: 1.2.3
+  - Hardware: 1.0 (EU) / Firmware: 1.4.0 (not supported: TPAP encryption)
   - Hardware: 1.0 (UK) / Firmware: 1.3.0
 - **P110M**
   - Hardware: 1.0 (AU) / Firmware: 1.2.3
   - Hardware: 1.0 (EU) / Firmware: 1.2.3
+  - Hardware: 1.0 (FR) / Firmware: 1.4.1 (not supported: TPAP encryption)
 - **P115**
   - Hardware: 1.0 (EU) / Firmware: 1.2.3
   - Hardware: 1.0 (US) / Firmware: 1.1.3
@@ -370,6 +385,7 @@ All Tapo devices require authentication.<br>Hub-Connected Devices may work acros
   - Hardware: 1.0 (US) / Firmware: 1.0.2
 - **S505D**
   - Hardware: 1.0 (US) / Firmware: 1.1.0
+  - Hardware: 1.0 (US) / Firmware: 1.4.0 (not supported: TPAP encryption)
 - **S515D**
   - Hardware: 1.6 (US) / Firmware: 1.0.4
 - **TS15**
@@ -465,6 +481,7 @@ All Tapo devices require authentication.<br>Hub-Connected Devices may work acros
 ### Vacuums
 - **RV20 Max Plus**
   - Hardware: 1.0 (EU) / Firmware: 1.0.7
+  - Hardware: 1.0 (EU) / Firmware: 1.3.0 (not supported: TPAP encryption)
 - **RV30 Max**
   - Hardware: 1.0 (US) / Firmware: 1.2.0
 
