@@ -137,6 +137,15 @@ export default class KasaPythonPlatform implements DynamicPlatformPlugin {
       this.config = parseConfig({});
       this.configInvalid = true;
     }
+    if (!this.configInvalid && this.config.enableCredentials) {
+      const missing = [['username', this.config.username], ['password', this.config.password]]
+        .filter(([, value]) => !String(value ?? '').trim())
+        .map(([name]) => name);
+      if (missing.length > 0) {
+        this.log.warn(`Enable Credentials is on, but the ${missing.join(' and ')} ${missing.length > 1 ? 'are' : 'is'} empty, ` +
+          'so no TP-Link account is sent to your devices. Devices that need it will fail to authenticate.');
+      }
+    }
     if (!this.configInvalid && !this.config.enableCredentials && (this.config.username || this.config.password)) {
       this.log.warn('A username or password is set, but Enable Credentials is off, so they are not used. ' +
         'Turn on Enable Credentials if your devices need your TP-Link account.');

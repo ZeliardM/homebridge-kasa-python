@@ -84,7 +84,8 @@ export default class DeviceManager {
     this.log.debug('Starting device discovery...');
     // python-kasa logs in with these to every device that answers discovery, so they are sent only
     // when the user turned Enable Credentials on, not merely because they are still in the config.
-    const authConfig = this.enableCredentials && this.username && this.password
+    // A blank (whitespace-only) value is not a usable account; the platform warns about it at startup
+    const authConfig = this.enableCredentials && this.username.trim() && this.password.trim()
       ? { auth: { username: this.username, password: this.password } }
       : {};
     try {
