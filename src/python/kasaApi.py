@@ -1,4 +1,5 @@
 import asyncio
+import contextlib
 import hmac
 import json
 import os
@@ -38,6 +39,12 @@ API_TOKEN = os.environ.pop("KASA_API_TOKEN", "")
 hide_homekit_matter = os.getenv("HIDE_HOMEKIT_MATTER", "false").lower() == "true"
 device_cache: dict[str, Device] = {}
 device_lock_cache: dict[str, asyncio.Lock] = {}
+device_write_lock_cache: dict[str, asyncio.Lock] = {}
+# Polls and commands in progress on each cached connection, by id(). python-kasa sends one request
+# at a time over a connection, so a command waits for at most the request in flight, not for a
+# whole poll. A connection dropped while in use is closed once the last of them is done.
+device_users: dict[int, int] = {}
+dropped_devices: dict[int, Device] = {}
 device_config_cache: dict[str, dict] = {}
 
 device_queue: asyncio.Queue = asyncio.Queue()
@@ -403,14 +410,38 @@ async def discover_devices(
         await device_queue.put({"status": "discovery_complete"})
 
 def host_lock(host: str) -> asyncio.Lock:
-    """Serialize every access to one device: polls, control and discovery."""
+    """Serialize opening and replacing one device's connection (discovery and reconnecting)."""
     return device_lock_cache.setdefault(host, asyncio.Lock())
+
+def write_lock(host: str) -> asyncio.Lock:
+    """Send one device's commands one at a time, in the order they arrive."""
+    return device_write_lock_cache.setdefault(host, asyncio.Lock())
+
+@contextlib.asynccontextmanager
+async def using(device: Device):
+    """Mark a connection as in use by a poll or a command."""
+    key = id(device)
+    device_users[key] = device_users.get(key, 0) + 1
+    try:
+        yield device
+    finally:
+        device_users[key] -= 1
+        if device_users[key] == 0:
+            del device_users[key]
+            dropped = dropped_devices.pop(key, None)
+            if dropped is not None:
+                await safe_disconnect(dropped)
 
 async def drop_device(host: str):
     """Close and forget a device's connection; the next access or discovery reconnects it."""
     device_failures.pop(host, None)
     last_request_failed.discard(host)
-    await safe_disconnect(device_cache.pop(host, None))
+    device = device_cache.pop(host, None)
+    if device is not None and id(device) in device_users:
+        # A poll or a command is still using it; the last one to finish closes it.
+        dropped_devices[id(device)] = device
+    else:
+        await safe_disconnect(device)
 
 def record_success(host: str):
     device_failures.pop(host, None)
@@ -500,26 +531,33 @@ async def create_device_info(device: Device) -> dict[str, Any]:
         return {"error": str(e)}
 
 async def get_sys_info(host: str) -> dict[str, Any]:
+    # A poll does not keep commands waiting: they go out between its requests. The plugin discards
+    # a poll that overlapped a command, since part of what it read may predate the command.
     log("Getting sys_info", host=host)
-    async with host_lock(host):
-        try:
-            device_config = DeviceConfig.from_dict(device_config_cache.get(host))
-            device = await get_or_connect_device(host, device_config)
+    try:
+        device_config = DeviceConfig.from_dict(device_config_cache.get(host))
+        device = await get_or_connect_device(host, device_config)
+        async with using(device):
             await device.update()
             ensure_admitted_here(host, device)
             device_info = custom_serializer(device)
-            record_success(host)
-            return {"sys_info": device_info["sys_info"]}
-        except Exception as e:
-            return await handle_device_error(host, e)
+        record_success(host)
+        return {"sys_info": device_info["sys_info"]}
+    except Exception as e:
+        return await handle_device_error(host, e)
 
 async def get_or_connect_device(host: str, device_config: DeviceConfig) -> Device:
+    device = device_cache.get(host)
+    if device:
+        return device
     try:
-        device = device_cache.get(host)
-        if not device:
-            log("Device not in cache, connecting to device", host=host)
-            device = await Device.connect(config=device_config)
-            device_cache[host] = device
+        async with host_lock(host):
+            # A poll and a command can both find no connection; the first one opens it.
+            device = device_cache.get(host)
+            if not device:
+                log("Device not in cache, connecting to device", host=host)
+                device = await Device.connect(config=device_config)
+                device_cache[host] = device
         return device
     except Exception as e:
         log(f"Connect to device: {e}", level="ERROR", host=host)
@@ -544,7 +582,7 @@ async def control_device(
     # time_left is when HomeKit stops waiting for the write; retries are planned within retry_budget.
     time_left = None if deadline_ms is None else max(0.0, deadline_ms) / 1000
     retry_budget = COMMAND_RETRY_DEADLINE if time_left is None else min(COMMAND_RETRY_DEADLINE, time_left)
-    async with host_lock(host):
+    async with write_lock(host):
         if time_left is not None and time.monotonic() - start >= time_left:
             # HomeKit has given up on this write while it waited; applying it now would be late.
             return {"error": "HomeKit write expired before the device was free"}
@@ -557,8 +595,9 @@ async def control_device(
                 async with asyncio.timeout(remaining):
                     device_config = DeviceConfig.from_dict(device_config_cache.get(host))
                     device = await get_or_connect_device(host, device_config)
-                    ensure_admitted_here(host, device)
-                    result = await perform_device_action(device, feature, action, value, child_num, light_on)
+                    async with using(device):
+                        ensure_admitted_here(host, device)
+                        result = await perform_device_action(device, feature, action, value, child_num, light_on)
                 if result.get("status") == "success":
                     record_success(host)
                 return result
@@ -779,7 +818,7 @@ async def safe_disconnect(device: Device | None):
             log(f"Disconnecting device: {e}", level="ERROR", host=device.host, alias=device.alias)
 
 async def handle_device_error(host: str, error: Exception | None = None) -> dict[str, Any]:
-    """Record a failed request. Callers hold the device's lock.
+    """Record a failed request.
 
     A short network drop keeps the connection, which python-kasa reopens on the next request.
     After an authentication error, or several connection failures in a row, the connection is

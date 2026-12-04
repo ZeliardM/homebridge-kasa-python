@@ -111,7 +111,6 @@ export default abstract class HomeKitParentDevice extends HomeKitDevice {
     child: ChildDevice,
     descriptor: CharacteristicDescriptor,
     value: CharacteristicValue,
-    isGrouped = false,
   ) {
     const runSet = async () => {
       if (this.shouldSkipUpdate()) {
@@ -122,7 +121,7 @@ export default abstract class HomeKitParentDevice extends HomeKitDevice {
       }
       this.ensureAddressIsOwn();
       try {
-        this.isUpdating = true;
+        this.beginUpdate();
         this.markWriteStarted();
         const context = this.buildChildDescriptorContext(child);
         await descriptor.applySet!(value, context);
@@ -146,10 +145,8 @@ export default abstract class HomeKitParentDevice extends HomeKitDevice {
         this.log.error(`Child OnSet error (${child.alias}) ${descriptor.name}`, error);
         throw this.communicationFailure();
       } finally {
-        if (!isGrouped) {
-          this.isUpdating = false;
-          this.updateEmitter.emit('updateComplete');
-        }
+        this.markWriteFinished();
+        this.endUpdate();
       }
     };
 
