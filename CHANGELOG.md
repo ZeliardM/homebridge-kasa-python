@@ -1,6 +1,10 @@
 # Changelog
 ## [v3.3.0-beta.12](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.3.0-beta.12)
 
+### Bug Fixes
+
+- [fix] Update python-kasa to 0.13.0 and report unsupported encryption [#440](https://github.com/ZeliardM/homebridge-kasa-python/pull/440) (@ZeliardM)
+
 ### Other Changes
 
 - npm-dev(deps-dev): bump @types/node from 26.6.7 to 26.6.11 [#437](https://github.com/ZeliardM/homebridge-kasa-python/pull/437) (@dependabot[bot])
