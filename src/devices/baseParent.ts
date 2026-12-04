@@ -155,7 +155,7 @@ export default abstract class HomeKitParentDevice extends HomeKitDevice {
         }
         this.previousSnapshot = JSON.parse(JSON.stringify(this.kasaDevice));
       } catch (error) {
-        this.log.error(`Child OnSet error (${child.alias}) ${descriptor.name}`, error);
+        this.logWriteFailure(`${descriptor.name} on ${child.alias}`, error);
         throw this.communicationFailure();
       } finally {
         this.markWriteFinished();

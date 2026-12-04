@@ -38,6 +38,15 @@ export class KasaApiError extends Error {
   }
 }
 
+// A command that was not carried out: the device or the Kasa API answered with an error, or HomeKit's time ran out
+// before it was sent. Logged here already, so the device logs it again only at debug.
+export class DeviceCommandError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'DeviceCommandError';
+  }
+}
+
 type ControlValue = CharacteristicValue | HSV;
 
 export default class DeviceManager {
@@ -223,7 +232,9 @@ export default class DeviceManager {
     const remainingMs = deadline === undefined ? undefined : deadline - performance.now();
     if (remainingMs !== undefined && remainingMs <= 0) {
       // HomeKit has already given up on this write; sending it now would switch the device late.
-      throw new Error(`HomeKit write expired before it could be sent (${feature}/${action}) to ${host}`);
+      const message = `HomeKit write expired before it could be sent (${feature}/${action}) to ${host}`;
+      this.log.warn(message);
+      throw new DeviceCommandError(message);
     }
     const payload = {
       host,
@@ -243,7 +254,7 @@ export default class DeviceManager {
     if (response.data?.status !== 'success') {
       const reason = response.data?.message ?? response.data?.error ?? 'unknown error';
       this.log.error(`Action failed (${feature}/${action}) on ${host}: ${reason}`);
-      throw new Error(`Action failed (${feature}/${action}) on ${host}: ${reason}`);
+      throw new DeviceCommandError(`Action failed (${feature}/${action}) on ${host}: ${reason}`);
     }
   }
 
