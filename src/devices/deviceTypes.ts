@@ -1,4 +1,4 @@
-import type { Characteristic, CharacteristicValue, WithUUID } from 'homebridge';
+import type { Characteristic, CharacteristicProps, CharacteristicValue, WithUUID } from 'homebridge';
 
 import type KasaPythonPlatform from '../platform.js';
 
@@ -139,6 +139,11 @@ export interface CharacteristicDescriptor {
   syncGroup?: string;
   debouncePolls?: number;
   syncHomeKitValueAfterSet?: boolean;
+  // Characteristic properties set at registration, such as Brightness minStep.
+  props?: Partial<CharacteristicProps>;
+  // After a write, show the value the device was set to when it differs from the value written
+  // (the plugin adjusted it, such as a brightness rounded to the step).
+  resyncAfterSet?: boolean;
   getInitial(context: DescriptorContext): CharacteristicValue;
   getCurrent(context: DescriptorContext): CharacteristicValue;
   applySet?(value: CharacteristicValue, context: DescriptorContext): Promise<void>;

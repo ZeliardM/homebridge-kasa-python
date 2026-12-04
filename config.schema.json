@@ -66,6 +66,22 @@
         "description": "Hide HomeKit or Matter Devices from Homebridge.",
         "default": true
       },
+      "brightnessStep": {
+        "title": "Brightness Step (%)",
+        "type": "integer",
+        "description": "Round brightness for dimmers and bulbs to a multiple of this step, for the Home app, Siri and automations alike. A light that is on never shows 0%.",
+        "default": 1,
+        "oneOf": [
+          { "title": "1% (any brightness)", "enum": [1] },
+          { "title": "2%", "enum": [2] },
+          { "title": "4%", "enum": [4] },
+          { "title": "5%", "enum": [5] },
+          { "title": "10%", "enum": [10] },
+          { "title": "20%", "enum": [20] },
+          { "title": "25%", "enum": [25] },
+          { "title": "50%", "enum": [50] }
+        ]
+      },
       "pollingInterval": {
         "title": "Polling Interval (seconds)",
         "type": "integer",
@@ -200,7 +216,8 @@
       "description": "Customize HomeKit options.",
       "expandable": true,
       "items": [
-        "hideHomeKitMatter"
+        "hideHomeKitMatter",
+        "brightnessStep"
       ]
     },
     {
