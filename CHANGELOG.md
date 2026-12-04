@@ -1,4 +1,12 @@
 # Changelog
+## [v3.3.0-beta.13](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.3.0-beta.13)
+
+### Bug Fixes
+
+- [fix] Retry after a failed start, and handle failed and dropped writes as ttlock does [#442](https://github.com/ZeliardM/homebridge-kasa-python/pull/442) (@ZeliardM)
+
+**Full Changelog**: https://github.com/ZeliardM/homebridge-kasa-python/compare/v3.3.0-beta.12...v3.3.0-beta.13
+
 ## [v3.3.0-beta.12](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.3.0-beta.12) (2026-12-04)
 
 ### Featured Changes
