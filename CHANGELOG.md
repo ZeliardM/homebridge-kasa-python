@@ -1,5 +1,5 @@
 # Changelog
-## [v3.3.0-beta.12](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.3.0-beta.12)
+## [v3.3.0-beta.12](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.3.0-beta.12) (2026-12-04)
 
 ### Featured Changes
 
@@ -12,6 +12,7 @@
 
 ### Other Changes
 
+- Update CHANGELOG.md for beta release v3.3.0-beta.12 [beta-release] (@github-actions)
 - [other] Fix issue form section parsing in the issue workflow [#438](https://github.com/ZeliardM/homebridge-kasa-python/pull/438) (@ZeliardM)
 - npm-dev(deps-dev): bump @types/node from 26.6.7 to 26.6.11 [#437](https://github.com/ZeliardM/homebridge-kasa-python/pull/437) (@dependabot[bot])
 - npm(deps): bump eventsource from 5.1.5 to 5.1.6 [#436](https://github.com/ZeliardM/homebridge-kasa-python/pull/436) (@dependabot[bot])
