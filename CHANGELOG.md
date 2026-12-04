@@ -5,6 +5,7 @@
 
 - npm-dev(deps-dev): bump @types/node from 26.6.7 to 26.6.11 [#437](https://github.com/ZeliardM/homebridge-kasa-python/pull/437) (@dependabot[bot])
 - npm(deps): bump eventsource from 5.1.5 to 5.1.6 [#436](https://github.com/ZeliardM/homebridge-kasa-python/pull/436) (@dependabot[bot])
+- pip(deps): bump python-kasa from 0.12.0 to 0.13.0 [#435](https://github.com/ZeliardM/homebridge-kasa-python/pull/435) (@dependabot[bot])
 - pip(deps): bump uvicorn from 0.54.0 to 0.55.0 [#434](https://github.com/ZeliardM/homebridge-kasa-python/pull/434) (@dependabot[bot])
 - npm-dev(deps-dev): bump eslint from 10.15.0 to 10.16.0 [#433](https://github.com/ZeliardM/homebridge-kasa-python/pull/433) (@dependabot[bot])
 - npm-dev(deps-dev): bump homebridge from 2.5.0 to 2.5.1 [#432](https://github.com/ZeliardM/homebridge-kasa-python/pull/432) (@dependabot[bot])
