@@ -1,5 +1,5 @@
 # Changelog
-## [v3.3.0-beta.13](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.3.0-beta.13)
+## [v3.3.0-beta.13](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.3.0-beta.13) (2026-12-04)
 
 ### Bug Fixes
 
@@ -7,6 +7,7 @@
 
 ### Other Changes
 
+- Update CHANGELOG.md for beta release v3.3.0-beta.13 [beta-release] (@github-actions)
 - [other] Update axios to 1.22.0 [#443](https://github.com/ZeliardM/homebridge-kasa-python/pull/443) (@ZeliardM)
 
 **Full Changelog**: https://github.com/ZeliardM/homebridge-kasa-python/compare/v3.3.0-beta.12...v3.3.0-beta.13
