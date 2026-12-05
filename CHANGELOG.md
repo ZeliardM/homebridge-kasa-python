@@ -1,9 +1,13 @@
 # Changelog
-## [v3.3.0-beta.15](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.3.0-beta.15)
+## [v3.3.0-beta.15](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.3.0-beta.15) (2026-12-05)
 
 ### Bug Fixes
 
 - [fix] Keep the Kasa API's normal output out of the error log and in order [#445](https://github.com/ZeliardM/homebridge-kasa-python/pull/445) (@ZeliardM)
+
+### Other Changes
+
+- Update CHANGELOG.md for beta release v3.3.0-beta.15 [beta-release] (@github-actions)
 
 **Full Changelog**: https://github.com/ZeliardM/homebridge-kasa-python/compare/v3.3.0-beta.14...v3.3.0-beta.15
 
