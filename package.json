@@ -80,6 +80,6 @@
     "eventsource": "^5.1.6"
   },
   "overrides": {
-    "minimatch": "11.0.9"
+    "minimatch": "11.0.10"
   }
 }
