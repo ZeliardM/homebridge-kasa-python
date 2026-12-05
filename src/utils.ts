@@ -164,6 +164,8 @@ export async function runCommand(
   const MAX_BUFFER_SIZE = 1024 * 1024;
   let stdout: string = '';
   let stderr: string = '';
+  // Off once a returned process is handed over: what it writes later is only logged
+  let collectOutput = true;
   let outputFile: string | null = null;
 
   const filteredArgs = args.filter(arg => {
@@ -189,9 +191,11 @@ export async function runCommand(
   logger.debug(`Command PID: ${p.pid}`);
 
   p.stdout.setEncoding('utf8').on('data', data => {
-    stdout += data;
-    if (stdout.length > MAX_BUFFER_SIZE) {
-      stdout = stdout.slice(-MAX_BUFFER_SIZE);
+    if (collectOutput) {
+      stdout += data;
+      if (stdout.length > MAX_BUFFER_SIZE) {
+        stdout = stdout.slice(-MAX_BUFFER_SIZE);
+      }
     }
     if (!hideStdout) {
       logger.debug(`STDOUT: ${data.trim()}`);
@@ -199,9 +203,11 @@ export async function runCommand(
   });
 
   p.stderr.setEncoding('utf8').on('data', data => {
-    stderr += data;
-    if (stderr.length > MAX_BUFFER_SIZE) {
-      stderr = stderr.slice(-MAX_BUFFER_SIZE);
+    if (collectOutput) {
+      stderr += data;
+      if (stderr.length > MAX_BUFFER_SIZE) {
+        stderr = stderr.slice(-MAX_BUFFER_SIZE);
+      }
     }
     if (!hideStderr) {
       logger.error(`STDERR: ${data.trim()}`);
@@ -209,37 +215,30 @@ export async function runCommand(
   });
 
   if (returnProcess) {
-    logger.debug('Command started and returning process.');
-
-    // A process that cannot be started emits 'error' instead of throwing, and one that fails at once exits without
-    // a word on stderr. Either rejects here; an 'error' without a listener would be an uncaught exception, which
+    // Returned once the process is running; whether it works is for the caller to check. It does not wait for
+    // output: a service that works writes nothing on stderr. A process that cannot be started emits 'error'
+    // instead of throwing, which rejects here; an 'error' without a listener would be an uncaught exception, which
     // stops Homebridge.
     await new Promise<void>((resolve, reject) => {
-      const onData = () => {
+      const onSpawn = () => {
         cleanup();
-        logger.debug('Process data received.');
         resolve();
       };
       const onError = (error: Error) => {
         cleanup();
         reject(error);
       };
-      const onClose = (code: number | null, signal: NodeJS.Signals | null) => {
-        cleanup();
-        const output = stderr.trim().split('\n').slice(-5).join(' | ');
-        reject(new Error(`${command} exited (${code ?? signal}) before it started${output ? `: ${output}` : ''}`));
-      };
       const cleanup = () => {
-        p.stderr.off('data', onData);
+        p.off('spawn', onSpawn);
         p.off('error', onError);
-        p.off('close', onClose);
       };
-      p.stderr.once('data', onData);
+      p.once('spawn', onSpawn);
       p.once('error', onError);
-      p.once('close', onClose);
     });
     p.on('error', (error: Error) => logger.error(`Command error: ${error.message}`));
+    logger.debug('Command started and returning process.');
 
+    collectOutput = false;
     return [stdout, stderr, null, p];
   }
 

@@ -60,8 +60,8 @@ const KASA_API_STABLE_MS = 600000;
 const KASA_API_STDERR_LINES = 20;
 // Uvicorn waits for open connections, such as a discovery stream, before it exits on SIGTERM
 const KASA_API_KILL_AFTER_MS = 3000;
-// Homebridge exits 5 s after the signal without waiting for the shutdown listener
-const SHUTDOWN_WAIT_MS = 2000;
+// Homebridge exits 5 s after the signal without waiting for the shutdown listener; the Kasa API is killed after 3 s
+const SHUTDOWN_WAIT_MS = 4000;
 // Waits before discovery runs again while no discovery has completed since startup, or while devices known from the
 // accessory cache have not been found, instead of the discovery interval. The last wait repeats while no discovery
 // has completed; devices that are not found are looked for only this many times. Each wait is at most the discovery
@@ -208,14 +208,16 @@ export default class KasaPythonPlatform implements DynamicPlatformPlugin {
       }
       // First: Homebridge exits 5 s after the signal without waiting for this listener, and a service left running
       // then keeps running on its own. Polls, writes and discovery still talking to it fail at once.
-      this.stopKasaApi();
+      const kasaApiStopped = this.stopKasaApi();
       this.log.debug('Stopping all polling tasks');
       for (const device of this.homekitDevicesById.values()) {
         void device.stopPolling();
       }
-      this.log.debug('Waiting for tasks to complete');
-      if (!await settlesWithin(this.taskQueue.waitForEmptyQueue(), SHUTDOWN_WAIT_MS)) {
-        this.log.debug(`Tasks were still running ${SHUTDOWN_WAIT_MS / 1000} s after shutdown started`);
+      this.log.debug('Waiting for tasks to complete and the Kasa API to stop');
+      if (await settlesWithin(Promise.all([this.taskQueue.waitForEmptyQueue(), kasaApiStopped]), SHUTDOWN_WAIT_MS)) {
+        this.log.debug('KasaPython shutdown complete');
+      } else {
+        this.log.debug(`Tasks or the Kasa API were still running ${SHUTDOWN_WAIT_MS / 1000} s after shutdown started`);
       }
     });
   }
@@ -303,12 +305,12 @@ export default class KasaPythonPlatform implements DynamicPlatformPlugin {
         if (!this.isShuttingDown) {
           this.log.error(`The Kasa API did not start: ${error instanceof Error ? error.message : String(error)}`);
         }
-        this.stopKasaApi();
+        void this.stopKasaApi();
         this.scheduleKasaApiRestart();
       }
       if (this.isShuttingDown) {
         // The shutdown listener ran while the service was starting
-        this.stopKasaApi();
+        void this.stopKasaApi();
         return;
       }
 
@@ -562,10 +564,10 @@ export default class KasaPythonPlatform implements DynamicPlatformPlugin {
     device: KasaDevice,
     now: Date,
   ): Promise<void> {
-    this.log.debug(`Device [${device.sys_info.device_id}] is already configured, updating status.`);
     this.updateAccessoryStatus(accessory, now, false);
     const existingDevice = this.homekitDevicesById.get(device.sys_info.device_id);
     if (existingDevice) {
+      this.log.debug(`Device [${device.sys_info.device_id}] is already set up, updating it from discovery.`);
       // Discovery only refreshes identity, so it applies even while a poll or write is in flight.
       // Otherwise a slow, failing read of an old address keeps every later report from landing.
       const comingOnline = existingDevice.kasaDevice.offline && !device.offline;
@@ -581,7 +583,10 @@ export default class KasaPythonPlatform implements DynamicPlatformPlugin {
         this.log.debug(`Updated existing HomeKit device [${device.sys_info.device_id}] from discovery.`);
       }
     } else {
-      await this.addNewDevice(device);
+      // The accessory was restored from Homebridge's cache; discovery has found its device for the first time since
+      // Homebridge started
+      this.log.debug(`Device [${device.sys_info.device_id}] found for its cached accessory, setting it up.`);
+      await this.foundDevice(device);
     }
   }
 
@@ -660,9 +665,8 @@ export default class KasaPythonPlatform implements DynamicPlatformPlugin {
     this.log.debug(`Starting Kasa API with script: ${scriptPath} on port ${this.port}`);
 
     let kasaProcess: ChildProcessWithoutNullStreams;
-    let firstOutput: string;
     try {
-      const [, stderr, , kasaProcessInstance] = await runCommand(
+      const [, , , kasaProcessInstance] = await runCommand(
         this.log,
         this.venvPythonExecutable,
         [scriptPath, this.port.toString(), this.hideHomeKitMatter.toString()],
@@ -672,7 +676,6 @@ export default class KasaPythonPlatform implements DynamicPlatformPlugin {
         true,
       );
       kasaProcess = kasaProcessInstance!;
-      firstOutput = stderr;
     } catch (error) {
       throw new Error(`Error starting kasaApi.py process: ${error instanceof Error ? error.message : 'Unknown error'}`, { cause: error });
     }
@@ -680,7 +683,7 @@ export default class KasaPythonPlatform implements DynamicPlatformPlugin {
     this.kasaProcess = kasaProcess;
     this.kasaApiStartedAt = performance.now();
     this.kasaApiStderrTail = [];
-    this.recordKasaApiStderr(firstOutput);
+    // runCommand returns as soon as the process is running, before it has written anything
     kasaProcess.stderr.on('data', (data: string) => this.recordKasaApiStderr(data));
     // An exit before /health answers fails this start, and the caller handles it; a later one is handled by
     // onKasaApiExit
@@ -766,12 +769,12 @@ export default class KasaPythonPlatform implements DynamicPlatformPlugin {
         return;
       }
       this.log.error(`The Kasa API did not start: ${error instanceof Error ? error.message : String(error)}`);
-      this.stopKasaApi();
+      void this.stopKasaApi();
       this.scheduleKasaApiRestart();
       return;
     }
     if (this.isShuttingDown) {
-      this.stopKasaApi();
+      void this.stopKasaApi();
       return;
     }
     this.log.info('The Kasa API is running again. Discovering devices to connect to them again.');
@@ -781,7 +784,8 @@ export default class KasaPythonPlatform implements DynamicPlatformPlugin {
     }
   }
 
-  private stopKasaApi(): void {
+  // Resolves once the process has exited
+  private stopKasaApi(): Promise<void> {
     this.log.debug('Stopping Kasa API');
     if (this.kasaApiRestartTimer) {
       clearTimeout(this.kasaApiRestartTimer);
@@ -791,21 +795,26 @@ export default class KasaPythonPlatform implements DynamicPlatformPlugin {
     this.kasaProcess = null;
     this.kasaApiAvailable = false;
 
-    if (kasaProcess && kasaProcess.exitCode === null && kasaProcess.signalCode === null) {
-      this.log.debug('Kasa API process found, attempting to kill the process');
-      kasaProcess.kill();
-      // Not unref'd: during shutdown this keeps Homebridge up until the service is gone (it exits after 5 s anyway)
-      const killTimer = setTimeout(() => {
-        if (kasaProcess.exitCode === null && kasaProcess.signalCode === null) {
-          this.log.debug(`Kasa API process still running ${KASA_API_KILL_AFTER_MS / 1000} s after SIGTERM, sending SIGKILL`);
-          kasaProcess.kill('SIGKILL');
-        }
-      }, KASA_API_KILL_AFTER_MS);
-      kasaProcess.once('exit', () => clearTimeout(killTimer));
-      this.log.debug('Kasa API process successfully killed');
-    } else {
+    if (!kasaProcess || kasaProcess.exitCode !== null || kasaProcess.signalCode !== null) {
       this.log.debug('No Kasa API process found to stop');
+      return Promise.resolve();
     }
+    this.log.debug(`Sending SIGTERM to the Kasa API process (pid ${kasaProcess.pid})`);
+    kasaProcess.kill();
+    // Not unref'd: during shutdown this keeps Homebridge up until the service is gone (it exits after 5 s anyway)
+    const killTimer = setTimeout(() => {
+      if (kasaProcess.exitCode === null && kasaProcess.signalCode === null) {
+        this.log.debug(`Kasa API process still running ${KASA_API_KILL_AFTER_MS / 1000} s after SIGTERM, sending SIGKILL`);
+        kasaProcess.kill('SIGKILL');
+      }
+    }, KASA_API_KILL_AFTER_MS);
+    return new Promise<void>(resolve => {
+      kasaProcess.once('exit', (code, signal) => {
+        clearTimeout(killTimer);
+        this.log.debug(`Kasa API process stopped (${code !== null ? `exit code ${code}` : `signal ${signal}`})`);
+        resolve();
+      });
+    });
   }
 
   public lsc(
