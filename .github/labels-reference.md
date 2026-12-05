@@ -12,6 +12,7 @@ Core classification:
 Auxiliary:
 - needs-info
 - stale
+- no-stale (added by hand; the stale workflow never closes the item, and the label workflows keep it)
 - workflow
 - branding
 
