@@ -1,4 +1,12 @@
 # Changelog
+## [v3.3.0-beta.14](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.3.0-beta.14)
+
+### Other Changes
+
+- [other] Update minimatch and cross-spawn in the lint tooling [#444](https://github.com/ZeliardM/homebridge-kasa-python/pull/444) (@ZeliardM)
+
+**Full Changelog**: https://github.com/ZeliardM/homebridge-kasa-python/compare/v3.3.0-beta.13...v3.3.0-beta.14
+
 ## [v3.3.0-beta.13](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.3.0-beta.13) (2026-12-04)
 
 ### Bug Fixes
