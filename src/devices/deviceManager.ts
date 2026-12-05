@@ -138,7 +138,6 @@ export default class DeviceManager {
           const data = JSON.parse(event.data);
           this.log.debug('SSE event data:', data);
           if (data.status === 'discovery_complete') {
-            this.log.debug('Device discovery complete.');
             finish();
             return;
           }
