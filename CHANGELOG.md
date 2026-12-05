@@ -1,4 +1,12 @@
 # Changelog
+## [v3.3.0-beta.16](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.3.0-beta.16)
+
+### Other Changes
+
+- [other] Keep items open with a no-stale label instead of fixed labels [#446](https://github.com/ZeliardM/homebridge-kasa-python/pull/446) (@ZeliardM)
+
+**Full Changelog**: https://github.com/ZeliardM/homebridge-kasa-python/compare/v3.3.0-beta.15...v3.3.0-beta.16
+
 ## [v3.3.0-beta.15](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.3.0-beta.15) (2026-12-05)
 
 ### Bug Fixes
