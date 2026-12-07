@@ -1,8 +1,9 @@
 # Changelog
-## [v3.3.0-beta.17](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.3.0-beta.17)
+## [v3.3.0-beta.17](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.3.0-beta.17) (2026-12-07)
 
 ### Other Changes
 
+- Update CHANGELOG.md for beta release v3.3.0-beta.17 [beta-release] (@github-actions)
 - [other] Update eventsource to 5.1.7 and scope the minimatch override to nodemon [#447](https://github.com/ZeliardM/homebridge-kasa-python/pull/447) (@ZeliardM)
 
 **Full Changelog**: https://github.com/ZeliardM/homebridge-kasa-python/compare/v3.3.0-beta.16...v3.3.0-beta.17
