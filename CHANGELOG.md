@@ -1,4 +1,12 @@
 # Changelog
+## [v3.3.0-beta.18](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.3.0-beta.18)
+
+### Other Changes
+
+- [other] Update typescript-eslint to 8.75.0 [#449](https://github.com/ZeliardM/homebridge-kasa-python/pull/449) (@ZeliardM)
+
+**Full Changelog**: https://github.com/ZeliardM/homebridge-kasa-python/compare/v3.3.0-beta.17...v3.3.0-beta.18
+
 ## [v3.3.0-beta.17](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.3.0-beta.17) (2026-12-07)
 
 ### Other Changes
