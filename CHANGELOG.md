@@ -1,4 +1,12 @@
 # Changelog
+## [v3.3.0-beta.19](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.3.0-beta.19)
+
+### Other Changes
+
+- pip(deps): bump uvicorn from 0.55.0 to 0.56.0 [#450](https://github.com/ZeliardM/homebridge-kasa-python/pull/450) (@dependabot[bot])
+
+**Full Changelog**: https://github.com/ZeliardM/homebridge-kasa-python/compare/v3.3.0-beta.18...v3.3.0-beta.19
+
 ## [v3.3.0-beta.18](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.3.0-beta.18) (2026-12-07)
 
 ### Other Changes
