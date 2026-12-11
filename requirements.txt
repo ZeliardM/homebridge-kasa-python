@@ -3,4 +3,4 @@ python-kasa==0.13.0
 quart==0.22.0; python_version < "3.13"
 quart==0.23.1; python_version >= "3.13"
 tzdata==2026.6
-uvicorn==0.55.0
+uvicorn==0.56.0
