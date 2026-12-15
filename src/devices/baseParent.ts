@@ -1,6 +1,7 @@
 import type { CharacteristicValue, Service, WithUUID } from 'homebridge';
 
 import HomeKitDevice from './baseDevice.js';
+import { runHomeKitWrite } from './deviceManager.js';
 import type {
   CharacteristicDescriptor,
   ChildDevice,
@@ -35,7 +36,13 @@ export default abstract class HomeKitParentDevice extends HomeKitDevice {
       const onSet = descriptor.writable
         ? (value: CharacteristicValue) => this.childOnSet(service!, child, descriptor, value)
         : undefined;
-      this.registerCharacteristic(service!, descriptor.type, () => this.childOnGet(service!, child, descriptor), onSet);
+      this.registerCharacteristic(
+        service!,
+        descriptor.type,
+        () => this.childOnGet(service!, child, descriptor),
+        onSet,
+        descriptor.props,
+      );
       this.seedCharacteristicValue(service!, descriptor, this.buildChildDescriptorContext(child), 'Child seed error');
     }
   }
@@ -70,6 +77,9 @@ export default abstract class HomeKitParentDevice extends HomeKitDevice {
   }
 
   private async childOnGet(service: Service, child: ChildDevice, descriptor: CharacteristicDescriptor) {
+    if (this.kasaDevice.offline || !this.platform.isKasaApiAvailable) {
+      throw this.communicationFailure();
+    }
     const context = this.buildChildDescriptorContext(child);
     try {
       let value = service.getCharacteristic(descriptor.type).value;
@@ -80,8 +90,6 @@ export default abstract class HomeKitParentDevice extends HomeKitDevice {
       return value;
     } catch (error) {
       this.log.error(`Child OnGet error (${child.alias}) ${descriptor.name}`, error);
-      this.kasaDevice.offline = true;
-      await this.stopPolling();
       return this.defaultValueForCharacteristic(descriptor.type);
     }
   }
@@ -109,17 +117,22 @@ export default abstract class HomeKitParentDevice extends HomeKitDevice {
     child: ChildDevice,
     descriptor: CharacteristicDescriptor,
     value: CharacteristicValue,
-    isGrouped = false,
   ) {
     const runSet = async () => {
       if (this.shouldSkipUpdate()) {
-        return;
+        // Not sent. Answering success would make HomeKit show a state the device never took.
+        this.log.debug(
+          `Not sending the ${descriptor.name} write to ${child.alias}: the device was removed or Homebridge is shutting down`,
+        );
+        throw this.communicationFailure();
       }
       if (!this.deviceManager) {
         throw new Error('Device manager undefined');
       }
+      this.ensureAddressIsOwn();
       try {
-        this.isUpdating = true;
+        this.beginUpdate();
+        this.markWriteStarted();
         const context = this.buildChildDescriptorContext(child);
         await descriptor.applySet!(value, context);
 
@@ -134,29 +147,29 @@ export default abstract class HomeKitParentDevice extends HomeKitDevice {
           if (desc.syncHomeKitValueAfterSet) {
             this.updateValue(service, char, context.alias, postSetValue as CharacteristicValue);
           } else {
-            this.log.info(`Set ${this.platform.lsc(service, char)} on ${context.alias} to ${postSetValue}`);
+            this.logDeviceChange(`Set ${this.platform.lsc(service, char)} on ${context.alias} to ${postSetValue}`);
           }
+        }
+        if (descriptor.resyncAfterSet) {
+          this.resyncAfterSet(service, descriptor, value, context);
         }
         this.previousSnapshot = JSON.parse(JSON.stringify(this.kasaDevice));
       } catch (error) {
-        this.log.error(`Child OnSet error (${child.alias}) ${descriptor.name}`, error);
-        this.kasaDevice.offline = true;
-        await this.stopPolling();
+        this.logWriteFailure(`${descriptor.name} on ${child.alias}`, error);
+        throw this.communicationFailure();
       } finally {
-        if (!isGrouped) {
-          this.isUpdating = false;
-          this.updateEmitter.emit('updateComplete');
-        }
+        this.markWriteFinished();
+        this.endUpdate();
       }
     };
 
     if (this.shouldBypassChildSetLock(child, descriptor)) {
-      await runSet();
+      await runHomeKitWrite(runSet);
       return;
     }
 
     const lockKey = this.makeLockKey();
-    await this.withLock(lockKey, runSet);
+    await runHomeKitWrite(() => this.withLock(lockKey, runSet));
   }
 
   private shouldBypassChildSetLock(child: ChildDevice, descriptor: CharacteristicDescriptor): boolean {
@@ -206,6 +219,12 @@ export default abstract class HomeKitParentDevice extends HomeKitDevice {
             const nextDeviceValue = descriptor.getCurrent(context) as CharacteristicValue;
             const debounceKey = `${this.childKey(child)}:${descriptor.type.UUID}`;
             const effectiveNext = this.resolveWithDebounce(debounceKey, hkValue, nextDeviceValue, descriptor.debouncePolls, forceUpdate);
+            if (!forceUpdate && effectiveNext !== nextDeviceValue && hkValue !== nextDeviceValue) {
+              this.log.debug(
+                `Debouncing ${descriptor.name ?? descriptor.type.UUID} on ${context.alias}: ` +
+                `keeping ${hkValue}, observed ${nextDeviceValue}`,
+              );
+            }
             this.updateIfChanged(
               service,
               characteristic,

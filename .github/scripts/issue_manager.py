@@ -54,19 +54,33 @@ CLASSIFICATION = {
     "workflow",
 }
 
+# The issue form's field labels (.github/ISSUE_TEMPLATE/issue.yml), without the notes in parentheses.
+FORM_SECTIONS = ("Type", "Summary", "Details", "Environment", "Migration Strategy", "Logs", "Additional Context")
+
+def _heading(title: str) -> re.Pattern[str]:
+    # The issue form renders each field as "### <label>", and some labels carry a note in
+    # parentheses, such as "Environment (Required for Bugs)".
+    return re.compile(rf"^###\s*{re.escape(title)}(?:\s*\([^)]*\))?\s*$", re.IGNORECASE)
+
+FORM_HEADINGS = [_heading(t) for t in FORM_SECTIONS]
+
 def _section(body: str, title: str) -> str:
+    heading = _heading(title)
     lines = body.splitlines()
     in_section = False
     collected: list[str] = []
     for line in lines:
-        if re.match(rf"^###\s*{re.escape(title)}\s*$", line, re.IGNORECASE):
+        if heading.match(line):
             in_section = True
             continue
         if in_section:
-            if re.match(r"^###\s", line):
+            # Only the form's own fields end a section; reporters use ### headings inside a field too.
+            if any(h.match(line) for h in FORM_HEADINGS):
                 break
             collected.append(line)
-    return "\n".join(collected).strip()
+    text = "\n".join(collected).strip()
+    # GitHub fills an optional field that was left empty with this text.
+    return "" if text == "_No response_" else text
 
 def _guess_kind(body: str) -> str:
     m = re.search(r"(?im)^###\s*Type\s*$", body)

@@ -1,9 +1,13 @@
 name: Clear Labels
-description: Replace labels on an issue or PR with an empty set
+description: Remove the labels on an issue or PR, except the ones in keep
 inputs:
   number:
     description: Issue or PR number
     required: true
+  keep:
+    description: Comma-separated labels that are added by hand and stay
+    required: false
+    default: no-stale
 runs:
   using: composite
   steps:
@@ -12,7 +16,9 @@ runs:
       shell: bash
       env:
         NUMBER: ${{ inputs.number }}
+        KEEP: ${{ inputs.keep }}
       run: |
         set -euo pipefail
-        printf '{"labels":[]}\n' > payload.json
+        gh api repos/"$GITHUB_REPOSITORY"/issues/"$NUMBER"/labels --jq '[.[].name]' \
+          | jq -c --arg keep "$KEEP" '{labels: [.[] | select(IN(($keep | split(","))[]))]}' > payload.json
         gh api --method PUT -H "Accept: application/vnd.github+json" repos/"$GITHUB_REPOSITORY"/issues/"$NUMBER"/labels --input payload.json
