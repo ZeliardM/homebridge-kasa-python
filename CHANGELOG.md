@@ -1,6 +1,6 @@
 # Changelog
 
-## [v3.3.0](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.3.0)
+## [v3.3.0](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.3.0) (2026-12-15)
 
 ### Featured Changes
 
@@ -30,6 +30,7 @@
 
 ### Other Changes
 
+- Update CHANGELOG.md for release v3.3.0 [release] (@github-actions)
 - [other] Update build, lint, test workflow [d983d96](https://github.com/ZeliardM/homebridge-kasa-python/commit/d983d962c3757610a58ccfd409ef6f631d616a9f) (@ZeliardM)
 - [other] Improve Workflow Release Handling [5050983](https://github.com/ZeliardM/homebridge-kasa-python/commit/5050983c17b86fffd8f15601589323fe1a21faba) (@ZeliardM)
 - [other] Release Workflow Version Handling Fixes [c2132b2](https://github.com/ZeliardM/homebridge-kasa-python/commit/c2132b26988909cf6a8dbc02c6f3923839ed7741) (@ZeliardM)
