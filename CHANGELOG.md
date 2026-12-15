@@ -3,6 +3,7 @@
 
 ### Other Changes
 
+- [other] Update rimraf, typescript-eslint and uvicorn, and refresh the lockfile [#454](https://github.com/ZeliardM/homebridge-kasa-python/pull/454) (@ZeliardM)
 - npm-dev(deps-dev): bump eslint from 10.16.0 to 10.17.0 [#453](https://github.com/ZeliardM/homebridge-kasa-python/pull/453) (@dependabot[bot])
 - npm-dev(deps-dev): bump @types/node from 26.6.11 to 26.6.12 [#452](https://github.com/ZeliardM/homebridge-kasa-python/pull/452) (@dependabot[bot])
 
