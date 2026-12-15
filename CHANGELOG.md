@@ -1,4 +1,12 @@
 # Changelog
+## [v3.3.0-beta.20](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.3.0-beta.20)
+
+### Other Changes
+
+- npm-dev(deps-dev): bump @types/node from 26.6.11 to 26.6.12 [#452](https://github.com/ZeliardM/homebridge-kasa-python/pull/452) (@dependabot[bot])
+
+**Full Changelog**: https://github.com/ZeliardM/homebridge-kasa-python/compare/v3.3.0-beta.19...v3.3.0-beta.20
+
 ## [v3.3.0-beta.19](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.3.0-beta.19) (2026-12-15)
 
 ### Other Changes
