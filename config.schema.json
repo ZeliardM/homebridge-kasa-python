@@ -177,7 +177,7 @@
       "reduceDeviceLogging": {
         "title": "Reduce Device Logging",
         "type": "boolean",
-        "description": "Log device changes (Set and Updating, including energy monitoring updates) and Adding HomeKit device as debug messages instead of info. They show again when Debug Mode in Homebridge is enabled.",
+        "description": "Log device changes (Set and Updating, including energy monitoring updates), Adding HomeKit device, and devices going offline and recovering as debug messages. They show again when Debug Mode in Homebridge is enabled.",
         "default": false
       }
     }
