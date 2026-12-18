@@ -1,9 +1,13 @@
 # Changelog
-## [v3.4.0-beta.0](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.4.0-beta.0)
+## [v3.4.0-beta.0](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.4.0-beta.0) (2026-12-18)
 
 ### Featured Changes
 
 - [enhancement] Quieter logging when devices drop off the network [#457](https://github.com/ZeliardM/homebridge-kasa-python/pull/457) (@ZeliardM)
+
+### Other Changes
+
+- Update CHANGELOG.md for beta release v3.4.0-beta.0 [beta-release] (@github-actions)
 
 **Full Changelog**: https://github.com/ZeliardM/homebridge-kasa-python/compare/v3.3.0...v3.4.0-beta.0
 
