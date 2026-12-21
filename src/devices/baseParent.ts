@@ -144,13 +144,13 @@ export default abstract class HomeKitParentDevice extends HomeKitDevice {
         for (const desc of descriptorsToUpdate) {
           const postSetValue = desc.getCurrent(context);
           const char = service.getCharacteristic(desc.type);
-          if (desc.syncHomeKitValueAfterSet) {
+          if (desc.syncHomeKitValueAfterSet && desc !== descriptor) {
             this.updateValue(service, char, context.alias, postSetValue as CharacteristicValue);
           } else {
             this.logDeviceChange(`Set ${this.platform.lsc(service, char)} on ${context.alias} to ${postSetValue}`);
           }
         }
-        if (descriptor.resyncAfterSet) {
+        if (descriptor.resyncAfterSet || descriptor.syncHomeKitValueAfterSet) {
           this.resyncAfterSet(service, descriptor, value, context);
         }
         this.previousSnapshot = JSON.parse(JSON.stringify(this.kasaDevice));

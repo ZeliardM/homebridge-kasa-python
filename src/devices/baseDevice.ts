@@ -576,7 +576,7 @@ export default abstract class HomeKitDevice {
           for (const desc of descriptorsToUpdate) {
             const postSetValue = desc.getCurrent(context);
             const char = this.primaryService.getCharacteristic(desc.type);
-            if (desc.syncHomeKitValueAfterSet) {
+            if (desc.syncHomeKitValueAfterSet && desc !== descriptor) {
               this.updateValue(
                 this.primaryService,
                 char,
@@ -587,7 +587,7 @@ export default abstract class HomeKitDevice {
               this.logDeviceChange(`Set ${this.platform.lsc(this.primaryService, char)} on ${context.alias} to ${postSetValue}`);
             }
           }
-          if (descriptor.resyncAfterSet) {
+          if (descriptor.resyncAfterSet || descriptor.syncHomeKitValueAfterSet) {
             this.resyncAfterSet(this.primaryService, descriptor, value, context);
           }
         }
