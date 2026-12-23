@@ -1,4 +1,12 @@
 # Changelog
+## [v3.4.0-beta.1](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.4.0-beta.1)
+
+### Bug Fixes
+
+- [fix] Stop sending HomeKit writes back to the controller that made them [#460](https://github.com/ZeliardM/homebridge-kasa-python/pull/460) (@ZeliardM)
+
+**Full Changelog**: https://github.com/ZeliardM/homebridge-kasa-python/compare/v3.4.0-beta.0...v3.4.0-beta.1
+
 ## [v3.4.0-beta.0](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.4.0-beta.0) (2026-12-18)
 
 ### Featured Changes
