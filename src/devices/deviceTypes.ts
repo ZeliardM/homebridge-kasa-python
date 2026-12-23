@@ -138,6 +138,10 @@ export interface CharacteristicDescriptor {
   writable?: boolean;
   syncGroup?: string;
   debouncePolls?: number;
+  // After a write, send this characteristic's value to HomeKit: always when another one in its sync group was
+  // written, and when it was written itself only if the device took a different value (as resyncAfterSet does).
+  // HAP stores a written value and tells every controller but the one that wrote it; sending it from the write
+  // handler too would tell that controller as well, as if the device had changed on its own.
   syncHomeKitValueAfterSet?: boolean;
   // Characteristic properties set at registration, such as Brightness minStep.
   props?: Partial<CharacteristicProps>;
