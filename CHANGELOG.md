@@ -1,4 +1,12 @@
 # Changelog
+## [v3.4.0-beta.2](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.4.0-beta.2)
+
+### Other Changes
+
+- [other] Update dependencies and require Node 22.20 or later on the 22.x line [#461](https://github.com/ZeliardM/homebridge-kasa-python/pull/461) (@ZeliardM)
+
+**Full Changelog**: https://github.com/ZeliardM/homebridge-kasa-python/compare/v3.4.0-beta.1...v3.4.0-beta.2
+
 ## [v3.4.0-beta.1](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.4.0-beta.1) (2026-12-24)
 
 ### Bug Fixes
