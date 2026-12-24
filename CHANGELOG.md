@@ -1,4 +1,23 @@
 # Changelog
+
+## [v3.4.0](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.4.0) (2026-12-24)
+
+### Featured Changes
+
+- [enhancement] Quieter logging when devices drop off the network [#457](https://github.com/ZeliardM/homebridge-kasa-python/pull/457) (@ZeliardM)
+
+### Bug Fixes
+
+- [fix] Stop sending HomeKit writes back to the controller that made them [#460](https://github.com/ZeliardM/homebridge-kasa-python/pull/460) (@ZeliardM)
+
+### Other Changes
+
+- Update CHANGELOG.md for release v3.4.0 [release] (@github-actions)
+- [other] Update dependencies and require Node 22.20 or later on the 22.x line [#461](https://github.com/ZeliardM/homebridge-kasa-python/pull/461) (@ZeliardM)
+- Convert beta releases (v3.4.0-beta.0, v3.4.0-beta.1, v3.4.0-beta.2) to regular release v3.4.0 [beta-to-release] (@github-actions)
+
+**Full Changelog**: https://github.com/ZeliardM/homebridge-kasa-python/compare/v3.3.0...v3.4.0
+
 ## [v3.4.0-beta.2](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.4.0-beta.2) (2026-12-24)
 
 ### Other Changes
