@@ -30,7 +30,7 @@ Automatic Discovery may be possible only for some devices. If your device is not
 
 ## Requirements
 - Homebridge Supported Versions: 1.11.2 or later, and 2.0.0 or later.
-- Node.js Supported Versions: 22.13 or later on the 22.x line, 24.x, and 26.x.
+- Node.js Supported Versions: 22.20 or later on the 22.x line, 24.x, and 26.x.
 - Python Supported Versions: 3.11, 3.12, 3.13, 3.14, and 3.15.
 - A supported Kasa/Tapo device.
 - Enabling Third Party Compatibility in the Tapo/Kasa App can improve device compatibility.
@@ -63,7 +63,7 @@ npm install -g homebridge-kasa-python
 - Hide HomeKit or Matter Devices is enabled by default so supported native HomeKit/Matter devices are not duplicated in Homebridge.
 - Wait Time Update controls how long similar commands are combined before being sent to a device.
 - Advanced Python Logging only shows detailed Python-side logs when Homebridge Debug Mode is enabled.
-- Reduce Device Logging logs device changes (Set and Updating, including energy monitoring updates) and Adding HomeKit device as debug messages instead of info, so they only show when Homebridge Debug Mode is enabled.
+- Reduce Device Logging logs device changes (Set and Updating, including energy monitoring updates), Adding HomeKit device, and devices going offline and recovering as debug messages, so they only show when Homebridge Debug Mode is enabled.
 
 ## Energy Notes
 - Enable Energy Monitoring adds the extra HomeKit energy monitoring characteristics (Volts, Amperes, Watts, and KiloWattHours) for supported devices.

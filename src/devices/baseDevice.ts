@@ -262,7 +262,8 @@ export default abstract class HomeKitDevice {
     const wasOffline = this.kasaDevice.offline;
     this.markDeviceReachable(new Date());
     if (wasOffline) {
-      this.log.warn(
+      this.logReachabilityChange(
+        'info',
         `Recovered communication with ${updatedSysInfo.alias ?? host} after ` +
         `${previousFailures} consecutive poll failures.`,
       );
@@ -575,7 +576,7 @@ export default abstract class HomeKitDevice {
           for (const desc of descriptorsToUpdate) {
             const postSetValue = desc.getCurrent(context);
             const char = this.primaryService.getCharacteristic(desc.type);
-            if (desc.syncHomeKitValueAfterSet) {
+            if (desc.syncHomeKitValueAfterSet && desc !== descriptor) {
               this.updateValue(
                 this.primaryService,
                 char,
@@ -586,7 +587,7 @@ export default abstract class HomeKitDevice {
               this.logDeviceChange(`Set ${this.platform.lsc(this.primaryService, char)} on ${context.alias} to ${postSetValue}`);
             }
           }
-          if (descriptor.resyncAfterSet) {
+          if (descriptor.resyncAfterSet || descriptor.syncHomeKitValueAfterSet) {
             this.resyncAfterSet(this.primaryService, descriptor, value, context);
           }
         }
@@ -781,6 +782,16 @@ export default abstract class HomeKitDevice {
     }
   }
 
+  // A device going offline or recovering, which is how a network drop shows. Reduce Device Logging moves these to
+  // debug too, leaving No Response in HomeKit as the sign of a drop.
+  private logReachabilityChange(level: 'info' | 'warn', message: string): void {
+    if (this.platform.config.advancedOptions.reduceDeviceLogging) {
+      this.log.debug(message);
+    } else {
+      this.log[level](message);
+    }
+  }
+
   private isEnergyMonitoringCharacteristic(characteristic: Characteristic): boolean {
     if (!this.platform.energyCharacteristics) {
       return false;
@@ -831,8 +842,11 @@ export default abstract class HomeKitDevice {
       : `${reason} (${this.consecutivePollFailures}/${MAX_CONSECUTIVE_POLL_FAILURES} ` +
         'failed polls before marking offline).';
 
-    if (this.consecutivePollFailures <= MAX_CONSECUTIVE_POLL_FAILURES) {
-      this.log.warn(`Poll update failed: ${message}`);
+    if (this.consecutivePollFailures < MAX_CONSECUTIVE_POLL_FAILURES) {
+      // One missed poll is often a dropped packet; a drop that lasts is reported when the device goes offline.
+      this.log.debug(`Poll update failed: ${message}`);
+    } else if (this.consecutivePollFailures === MAX_CONSECUTIVE_POLL_FAILURES) {
+      this.logReachabilityChange('warn', `Poll update failed: ${message}`);
     } else {
       this.log.debug(`Poll update still failing: ${message}`);
     }

@@ -1,7 +1,7 @@
 {
   "displayName": "Homebridge Kasa Python",
   "name": "homebridge-kasa-python",
-  "version": "3.3.0",
+  "version": "3.4.0-beta.2",
   "description": "Plugin that uses Python-Kasa API to communicate with Kasa Devices.",
   "license": "MIT",
   "type": "module",
@@ -14,7 +14,7 @@
   },
   "engines": {
     "homebridge": "^1.11.2 || ^2.0.0",
-    "node": "^22.13.0 || ^24.0.0 || ^26.0.0",
+    "node": "^22.20.0 || ^24.0.0 || ^26.0.0",
     "python": "^3.11 || ^3.12 || ^3.13 || ^3.14 || ^3.15"
   },
   "publishConfig": {
@@ -55,14 +55,14 @@
   ],
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@stylistic/eslint-plugin": "^6.1.0",
+    "@stylistic/eslint-plugin": "^6.1.1",
     "@types/node": "^26.6.12",
     "eslint": "^10.17.0",
-    "homebridge": "^2.5.1",
+    "homebridge": "^2.6.0",
     "nodemon": "^3.1.14",
-    "rimraf": "^6.1.5",
+    "rimraf": "^6.1.6",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.76.0"
+    "typescript-eslint": "^8.77.0"
   },
   "homepage": "https://github.com/ZeliardM/homebridge-kasa-python#readme",
   "funding": [
@@ -76,7 +76,7 @@
     }
   ],
   "dependencies": {
-    "axios": "^1.22.0",
+    "axios": "^1.23.0",
     "eventsource": "^5.1.7"
   },
   "overrides": {
