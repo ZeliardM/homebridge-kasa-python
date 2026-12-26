@@ -14,6 +14,10 @@ function isLightBulb(device: KasaDevice) {
 function isPlug(device: KasaDevice) {
   return Plugs.includes(device.sys_info.model);
 }
+// A plug that dims what is plugged in (P135) is a light in HomeKit: an outlet has no brightness.
+function isDimmerPlug(device: KasaDevice) {
+  return isPlug(device) && !!device.feature_info.brightness;
+}
 function isPowerStrip(device: KasaDevice) {
   return PowerStrips.includes(device.sys_info.model);
 }
@@ -27,7 +31,7 @@ export default async function createDevice(
 ): Promise<HomeKitDevice | undefined> {
   let instance: HomeKitDevice;
 
-  if (isLightBulb(kasaDevice)) {
+  if (isLightBulb(kasaDevice) || isDimmerPlug(kasaDevice)) {
     platform.log.debug('Device classified as LightBulb:', kasaDevice.sys_info.model);
     instance = new HomeKitDeviceLightBulb(platform, kasaDevice);
   } else if (isPlug(kasaDevice)) {

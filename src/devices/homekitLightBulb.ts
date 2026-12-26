@@ -38,12 +38,22 @@ export default class HomeKitDeviceLightBulb extends HomeKitDevice {
     this.hasBrightness = !!kasaDevice.feature_info.brightness;
     this.hasColorTemp = !!kasaDevice.feature_info.color_temp;
     this.hasHSV = !!kasaDevice.feature_info.hsv;
+    this.removeOutletService();
     this.setupPrimaryService();
     this.setupAdaptiveLighting();
   }
 
   public async initialize(): Promise<void> {
     await this.startPolling();
+  }
+
+  // Earlier versions added dimmer plugs as outlets, and the cached accessory still has that service.
+  private removeOutletService(): void {
+    const outlet = this.homebridgeAccessory.getService(this.platform.Service.Outlet);
+    if (outlet) {
+      this.homebridgeAccessory.removeService(outlet);
+      this.platform.api.updatePlatformAccessories([this.homebridgeAccessory]);
+    }
   }
 
   protected getPrimaryServiceType() {

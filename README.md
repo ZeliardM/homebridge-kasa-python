@@ -347,7 +347,7 @@ All Tapo devices require authentication.<br>Hub-Connected Devices may work acros
 - **P125M**
   - Hardware: 1.0 (US) / Firmware: 1.1.0
   - Hardware: 1.0 (US) / Firmware: 1.4.4
-- **P135**
+- **P135** (dimmer, shown as a light with brightness)
   - Hardware: 1.0 (US) / Firmware: 1.0.5
   - Hardware: 1.0 (US) / Firmware: 1.2.0
 - **TP10**
