@@ -1,9 +1,13 @@
 # Changelog
-## [v3.4.1-beta.0](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.4.1-beta.0)
+## [v3.4.1-beta.0](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.4.1-beta.0) (2026-12-28)
 
 ### Bug Fixes
 
 - [fix] Show dimmer plugs such as the P135 as a light with brightness [#464](https://github.com/ZeliardM/homebridge-kasa-python/pull/464) (@ZeliardM)
+
+### Other Changes
+
+- Update CHANGELOG.md for beta release v3.4.1-beta.0 [beta-release] (@github-actions)
 
 **Full Changelog**: https://github.com/ZeliardM/homebridge-kasa-python/compare/v3.4.0...v3.4.1-beta.0
 
