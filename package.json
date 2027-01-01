@@ -77,7 +77,7 @@
   ],
   "dependencies": {
     "axios": "^1.23.0",
-    "eventsource": "^5.1.7"
+    "eventsource": "^5.1.9"
   },
   "overrides": {
     "nodemon": {
