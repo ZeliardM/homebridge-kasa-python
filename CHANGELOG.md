@@ -4,6 +4,7 @@
 ### Other Changes
 
 - npm-dev(deps-dev): bump typescript-eslint from 8.77.0 to 8.79.0 [#469](https://github.com/ZeliardM/homebridge-kasa-python/pull/469) (@dependabot[bot])
+- npm-dev(deps-dev): bump rimraf from 6.1.6 to 6.1.7 [#468](https://github.com/ZeliardM/homebridge-kasa-python/pull/468) (@dependabot[bot])
 - npm-dev(deps-dev): bump @stylistic/eslint-plugin from 6.1.1 to 6.1.2 [#467](https://github.com/ZeliardM/homebridge-kasa-python/pull/467) (@dependabot[bot])
 - npm-dev(deps-dev): bump nodemon from 3.1.14 to 3.1.15 [#466](https://github.com/ZeliardM/homebridge-kasa-python/pull/466) (@dependabot[bot])
 - npm(deps): bump eventsource from 5.1.7 to 5.1.9 [#465](https://github.com/ZeliardM/homebridge-kasa-python/pull/465) (@dependabot[bot])
