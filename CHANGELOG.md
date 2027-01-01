@@ -4,6 +4,7 @@
 ### Other Changes
 
 - npm-dev(deps-dev): bump @stylistic/eslint-plugin from 6.1.1 to 6.1.2 [#467](https://github.com/ZeliardM/homebridge-kasa-python/pull/467) (@dependabot[bot])
+- npm-dev(deps-dev): bump nodemon from 3.1.14 to 3.1.15 [#466](https://github.com/ZeliardM/homebridge-kasa-python/pull/466) (@dependabot[bot])
 
 **Full Changelog**: https://github.com/ZeliardM/homebridge-kasa-python/compare/v3.4.1-beta.0...v3.4.1-beta.1
 
