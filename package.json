@@ -62,7 +62,7 @@
     "nodemon": "^3.1.15",
     "rimraf": "^6.1.6",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.77.0"
+    "typescript-eslint": "^8.79.0"
   },
   "homepage": "https://github.com/ZeliardM/homebridge-kasa-python#readme",
   "funding": [
