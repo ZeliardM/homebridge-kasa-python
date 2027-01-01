@@ -1,4 +1,12 @@
 # Changelog
+## [v3.4.1-beta.1](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.4.1-beta.1)
+
+### Other Changes
+
+- npm-dev(deps-dev): bump @stylistic/eslint-plugin from 6.1.1 to 6.1.2 [#467](https://github.com/ZeliardM/homebridge-kasa-python/pull/467) (@dependabot[bot])
+
+**Full Changelog**: https://github.com/ZeliardM/homebridge-kasa-python/compare/v3.4.1-beta.0...v3.4.1-beta.1
+
 ## [v3.4.1-beta.0](https://github.com/ZeliardM/homebridge-kasa-python/releases/tag/v3.4.1-beta.0) (2026-12-28)
 
 ### Bug Fixes
